@@ -1,0 +1,1 @@
+ALTER TABLE "checkout_sessions" ADD COLUMN "execution_mode" text DEFAULT 'local_sandbox' NOT NULL;
