@@ -1,0 +1,1243 @@
+{
+  "recordedAt": "2026-12-31T02:28:31.478Z",
+  "samples": {
+    "ucp": [
+      {
+        "success": true,
+        "totalMs": 23,
+        "initializationMs": 11,
+        "checkoutExecutionMs": 11,
+        "paymentSimulationMs": 0.702
+      },
+      {
+        "success": true,
+        "totalMs": 12,
+        "initializationMs": 4,
+        "checkoutExecutionMs": 7,
+        "paymentSimulationMs": 0.65
+      },
+      {
+        "success": true,
+        "totalMs": 10,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 7,
+        "paymentSimulationMs": 0.361
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.324
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.331
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.303
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.334
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.292
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.231
+      },
+      {
+        "success": true,
+        "totalMs": 9,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 6,
+        "paymentSimulationMs": 0.252
+      },
+      {
+        "success": true,
+        "totalMs": 9,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 6,
+        "paymentSimulationMs": 0.305
+      },
+      {
+        "success": true,
+        "totalMs": 9,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 6,
+        "paymentSimulationMs": 0.335
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.251
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.277
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.323
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.244
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.315
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.247
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.241
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.269
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.253
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.286
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.275
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.268
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.285
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.273
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.26
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.25
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.225
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.22
+      }
+    ],
+    "webmcp": [
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.238
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.251
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.215
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.216
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.245
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.226
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.214
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.23
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.23
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.238
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.225
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.226
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.352
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.228
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.22
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.262
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.272
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.228
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.247
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.221
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.223
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.213
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.207
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.202
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.248
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.237
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.224
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.21
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.249
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.249
+      }
+    ],
+    "browser": [
+      {
+        "success": true,
+        "totalMs": 1322,
+        "initializationMs": 555,
+        "checkoutExecutionMs": 765,
+        "paymentSimulationMs": 0.973,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 222,
+          "productDiscoveryMs": 253,
+          "cartInteractionMs": 37
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 34,
+          "checkoutAndQuoteMs": 221,
+          "productDiscoveryMs": 195,
+          "browserInitializationMs": 157,
+          "paymentAndConfirmationMs": 105
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 983,
+        "initializationMs": 430,
+        "checkoutExecutionMs": 552,
+        "paymentSimulationMs": 0.745,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 138,
+          "productDiscoveryMs": 219,
+          "cartInteractionMs": 29
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 38,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 186,
+          "browserInitializationMs": 131,
+          "paymentAndConfirmationMs": 98
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 922,
+        "initializationMs": 398,
+        "checkoutExecutionMs": 522,
+        "paymentSimulationMs": 0.603,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 132,
+          "productDiscoveryMs": 186,
+          "cartInteractionMs": 34
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 27,
+          "checkoutAndQuoteMs": 64,
+          "productDiscoveryMs": 197,
+          "browserInitializationMs": 130,
+          "paymentAndConfirmationMs": 57
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 940,
+        "initializationMs": 427,
+        "checkoutExecutionMs": 512,
+        "paymentSimulationMs": 0.366,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 127,
+          "productDiscoveryMs": 223,
+          "cartInteractionMs": 29
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 28,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 187,
+          "browserInitializationMs": 139,
+          "paymentAndConfirmationMs": 45
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 919,
+        "initializationMs": 399,
+        "checkoutExecutionMs": 518,
+        "paymentSimulationMs": 0.566,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 129,
+          "productDiscoveryMs": 200,
+          "cartInteractionMs": 24
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 28,
+          "checkoutAndQuoteMs": 59,
+          "productDiscoveryMs": 199,
+          "browserInitializationMs": 129,
+          "paymentAndConfirmationMs": 60
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 881,
+        "initializationMs": 396,
+        "checkoutExecutionMs": 484,
+        "paymentSimulationMs": 1.128,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 185,
+          "cartInteractionMs": 30
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 28,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 186,
+          "browserInitializationMs": 127,
+          "paymentAndConfirmationMs": 45
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 932,
+        "initializationMs": 414,
+        "checkoutExecutionMs": 516,
+        "paymentSimulationMs": 0.591,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 193,
+          "cartInteractionMs": 40
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 26,
+          "checkoutAndQuoteMs": 60,
+          "productDiscoveryMs": 186,
+          "browserInitializationMs": 142,
+          "paymentAndConfirmationMs": 46
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 902,
+        "initializationMs": 415,
+        "checkoutExecutionMs": 486,
+        "paymentSimulationMs": 0.774,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 147,
+          "productDiscoveryMs": 185,
+          "cartInteractionMs": 37
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 31,
+          "checkoutAndQuoteMs": 56,
+          "productDiscoveryMs": 182,
+          "browserInitializationMs": 128,
+          "paymentAndConfirmationMs": 46
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 896,
+        "initializationMs": 396,
+        "checkoutExecutionMs": 498,
+        "paymentSimulationMs": 0.704,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 134,
+          "productDiscoveryMs": 192,
+          "cartInteractionMs": 28
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 26,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 193,
+          "browserInitializationMs": 135,
+          "paymentAndConfirmationMs": 46
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 882,
+        "initializationMs": 376,
+        "checkoutExecutionMs": 505,
+        "paymentSimulationMs": 0.646,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 2,
+          "browserInitializationMs": 133,
+          "productDiscoveryMs": 180,
+          "cartInteractionMs": 22
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 30,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 197,
+          "browserInitializationMs": 134,
+          "paymentAndConfirmationMs": 47
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 949,
+        "initializationMs": 416,
+        "checkoutExecutionMs": 532,
+        "paymentSimulationMs": 0.631,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 140,
+          "productDiscoveryMs": 201,
+          "cartInteractionMs": 28
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 43,
+          "checkoutAndQuoteMs": 55,
+          "productDiscoveryMs": 202,
+          "browserInitializationMs": 134,
+          "paymentAndConfirmationMs": 55
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 900,
+        "initializationMs": 395,
+        "checkoutExecutionMs": 504,
+        "paymentSimulationMs": 0.685,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 135,
+          "productDiscoveryMs": 191,
+          "cartInteractionMs": 28
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 40,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 186,
+          "browserInitializationMs": 131,
+          "paymentAndConfirmationMs": 47
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 920,
+        "initializationMs": 415,
+        "checkoutExecutionMs": 504,
+        "paymentSimulationMs": 0.754,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 139,
+          "productDiscoveryMs": 205,
+          "cartInteractionMs": 24
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 27,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 194,
+          "browserInitializationMs": 134,
+          "paymentAndConfirmationMs": 45
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 929,
+        "initializationMs": 430,
+        "checkoutExecutionMs": 499,
+        "paymentSimulationMs": 0.295,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 2,
+          "browserInitializationMs": 163,
+          "productDiscoveryMs": 191,
+          "cartInteractionMs": 27
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 28,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 189,
+          "browserInitializationMs": 138,
+          "paymentAndConfirmationMs": 45
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 899,
+        "initializationMs": 397,
+        "checkoutExecutionMs": 501,
+        "paymentSimulationMs": 0.662,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 190,
+          "cartInteractionMs": 28
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 29,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 200,
+          "browserInitializationMs": 125,
+          "paymentAndConfirmationMs": 48
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 912,
+        "initializationMs": 398,
+        "checkoutExecutionMs": 514,
+        "paymentSimulationMs": 0.729,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 137,
+          "productDiscoveryMs": 185,
+          "cartInteractionMs": 30
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 28,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 191,
+          "browserInitializationMs": 138,
+          "paymentAndConfirmationMs": 59
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 917,
+        "initializationMs": 403,
+        "checkoutExecutionMs": 513,
+        "paymentSimulationMs": 0.561,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 191,
+          "cartInteractionMs": 28
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 42,
+          "checkoutAndQuoteMs": 56,
+          "productDiscoveryMs": 187,
+          "browserInitializationMs": 140,
+          "paymentAndConfirmationMs": 47
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 900,
+        "initializationMs": 400,
+        "checkoutExecutionMs": 499,
+        "paymentSimulationMs": 0.615,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 134,
+          "productDiscoveryMs": 190,
+          "cartInteractionMs": 29
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 26,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 193,
+          "browserInitializationMs": 136,
+          "paymentAndConfirmationMs": 45
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 900,
+        "initializationMs": 399,
+        "checkoutExecutionMs": 500,
+        "paymentSimulationMs": 0.673,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 135,
+          "productDiscoveryMs": 182,
+          "cartInteractionMs": 35
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 37,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 186,
+          "browserInitializationMs": 131,
+          "paymentAndConfirmationMs": 46
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 902,
+        "initializationMs": 400,
+        "checkoutExecutionMs": 501,
+        "paymentSimulationMs": 0.597,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 191,
+          "cartInteractionMs": 27
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 27,
+          "checkoutAndQuoteMs": 59,
+          "productDiscoveryMs": 188,
+          "browserInitializationMs": 138,
+          "paymentAndConfirmationMs": 46
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 896,
+        "initializationMs": 396,
+        "checkoutExecutionMs": 499,
+        "paymentSimulationMs": 0.624,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 137,
+          "productDiscoveryMs": 187,
+          "cartInteractionMs": 27
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 29,
+          "checkoutAndQuoteMs": 59,
+          "productDiscoveryMs": 185,
+          "browserInitializationMs": 140,
+          "paymentAndConfirmationMs": 43
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 931,
+        "initializationMs": 401,
+        "checkoutExecutionMs": 529,
+        "paymentSimulationMs": 0.607,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 190,
+          "cartInteractionMs": 28
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 28,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 189,
+          "browserInitializationMs": 169,
+          "paymentAndConfirmationMs": 44
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 884,
+        "initializationMs": 383,
+        "checkoutExecutionMs": 501,
+        "paymentSimulationMs": 0.55,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 127,
+          "productDiscoveryMs": 184,
+          "cartInteractionMs": 26
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 31,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 195,
+          "browserInitializationMs": 129,
+          "paymentAndConfirmationMs": 48
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 916,
+        "initializationMs": 399,
+        "checkoutExecutionMs": 517,
+        "paymentSimulationMs": 0.591,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 140,
+          "productDiscoveryMs": 187,
+          "cartInteractionMs": 25
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 41,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 200,
+          "browserInitializationMs": 130,
+          "paymentAndConfirmationMs": 47
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 897,
+        "initializationMs": 398,
+        "checkoutExecutionMs": 498,
+        "paymentSimulationMs": 0.642,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 192,
+          "cartInteractionMs": 27
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 31,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 196,
+          "browserInitializationMs": 129,
+          "paymentAndConfirmationMs": 45
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 917,
+        "initializationMs": 400,
+        "checkoutExecutionMs": 515,
+        "paymentSimulationMs": 0.534,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 135,
+          "productDiscoveryMs": 185,
+          "cartInteractionMs": 34
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 30,
+          "checkoutAndQuoteMs": 56,
+          "productDiscoveryMs": 210,
+          "browserInitializationMs": 131,
+          "paymentAndConfirmationMs": 48
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 915,
+        "initializationMs": 421,
+        "checkoutExecutionMs": 493,
+        "paymentSimulationMs": 0.565,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 154,
+          "productDiscoveryMs": 190,
+          "cartInteractionMs": 26
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 29,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 190,
+          "browserInitializationMs": 132,
+          "paymentAndConfirmationMs": 46
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 915,
+        "initializationMs": 401,
+        "checkoutExecutionMs": 514,
+        "paymentSimulationMs": 0.593,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 135,
+          "productDiscoveryMs": 193,
+          "cartInteractionMs": 26
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 36,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 205,
+          "browserInitializationMs": 129,
+          "paymentAndConfirmationMs": 47
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 900,
+        "initializationMs": 400,
+        "checkoutExecutionMs": 499,
+        "paymentSimulationMs": 0.659,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 136,
+          "productDiscoveryMs": 181,
+          "cartInteractionMs": 37
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 25,
+          "checkoutAndQuoteMs": 57,
+          "productDiscoveryMs": 202,
+          "browserInitializationMs": 129,
+          "paymentAndConfirmationMs": 46
+        }
+      },
+      {
+        "success": true,
+        "totalMs": 934,
+        "initializationMs": 417,
+        "checkoutExecutionMs": 516,
+        "paymentSimulationMs": 0.667,
+        "browserInitializationPhases": {
+          "catalogVerificationMs": 1,
+          "browserInitializationMs": 129,
+          "productDiscoveryMs": 203,
+          "cartInteractionMs": 39
+        },
+        "browserCheckoutPhases": {
+          "cartInteractionMs": 34,
+          "checkoutAndQuoteMs": 58,
+          "productDiscoveryMs": 197,
+          "browserInitializationMs": 140,
+          "paymentAndConfirmationMs": 46
+        }
+      }
+    ],
+    "direct": [
+      {
+        "success": true,
+        "totalMs": 15,
+        "initializationMs": 5,
+        "checkoutExecutionMs": 9,
+        "paymentSimulationMs": 0.59
+      },
+      {
+        "success": true,
+        "totalMs": 10,
+        "initializationMs": 4,
+        "checkoutExecutionMs": 6,
+        "paymentSimulationMs": 0.294
+      },
+      {
+        "success": true,
+        "totalMs": 10,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 8,
+        "paymentSimulationMs": 1.601
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.345
+      },
+      {
+        "success": true,
+        "totalMs": 8,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 5,
+        "paymentSimulationMs": 0.348
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.27
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.264
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.283
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.278
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.259
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.358
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.226
+      },
+      {
+        "success": true,
+        "totalMs": 7,
+        "initializationMs": 3,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.229
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.227
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.208
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.226
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.258
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.223
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.214
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.215
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.226
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.231
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.221
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.214
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.256
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.211
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.234
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.228
+      },
+      {
+        "success": true,
+        "totalMs": 5,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 4,
+        "paymentSimulationMs": 0.206
+      },
+      {
+        "success": true,
+        "totalMs": 6,
+        "initializationMs": 2,
+        "checkoutExecutionMs": 3,
+        "paymentSimulationMs": 0.229
+      }
+    ]
+  }
+}
