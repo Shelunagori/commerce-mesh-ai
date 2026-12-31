@@ -32,8 +32,7 @@ const merchantTool = createTool({
     const relevant = products.filter(
       (p) =>
         p.merchantId === merchant.id &&
-        (req.category === "product" ||
-          p.category.includes(req.category.toLowerCase())),
+        req.category !== "product" && p.category.includes(req.category.toLowerCase()),
     );
     const found: Offer[] = [];
     for (const product of relevant) {

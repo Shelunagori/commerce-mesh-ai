@@ -94,6 +94,14 @@ test("minimum budget action creates a fresh unapproved revision", async ({ page 
   expect(detail.plans[0].status).toBe("proposed");
   expect(detail.plans[1].status).toBe("superseded");
   expect(detail.attempts).toHaveLength(0);
+  expect(detail.items.map((item: { requirements: { color?: string; size?: string } }) => [item.requirements.color, item.requirements.size])).toEqual([["black", "10"], ["black", undefined]]);
+  for (const budgetCents of [20000, 18600]) {
+    const response = await page.request.post(`/api/missions/${id}/action`, { data: { action: "replan", budgetCents, strategy: "cost" } });
+    expect(response.ok()).toBe(true);
+    const repeated = await (await page.request.get(`/api/missions/${id}`)).json();
+    expect(repeated.mission.budgetCents).toBe(budgetCents);
+    expect(repeated.items.map((item: { requirements: { color?: string; size?: string } }) => [item.requirements.color, item.requirements.size])).toEqual([["black", "10"], ["black", undefined]]);
+  }
   await expect(page.getByRole("button", { name: /Approve & execute mission/ })).toBeVisible();
 });
 

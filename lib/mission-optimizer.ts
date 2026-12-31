@@ -1,7 +1,8 @@
 import { type Offer, type Requirements } from "./domain";
+import { offerMeetsRequirements } from "./constraint-validation";
 export type MissionSelection = { itemId: string; offer: Offer };
 export function optimizeMission(items: { id: string; requirements: Requirements }[], candidates: Record<string, Offer[]>, budgetCents?: number, strategy: "cost" | "fastest" | "match" = "cost") {
-  const options = items.map(item => (candidates[item.id] || []).filter(o =>
+  const options = items.map(item => (candidates[item.id] || []).filter(o => offerMeetsRequirements(o, item.requirements) &&
     (!item.requirements.color || o.color.toLowerCase() === item.requirements.color.toLowerCase()) &&
     (!item.requirements.size || o.size === item.requirements.size) &&
     (!item.requirements.maxDeliveryDays || o.deliveryDays <= item.requirements.maxDeliveryDays) &&

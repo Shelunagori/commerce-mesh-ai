@@ -1,5 +1,6 @@
 import { fixtureIntent, requirementsSchema, type Requirements } from "./domain";
 import { z } from "zod";
+import { validateIntent } from "./constraint-validation";
 export type IntentResult = {
   requirements: Requirements;
   provider: string;
@@ -148,7 +149,7 @@ export async function extractIntent(query: string, signal?: AbortSignal): Promis
       const result = (data as { result?: { response?: unknown; choices?: { message?: { content?: unknown } }[]; usage?: { total_tokens?: number } } }).result;
       content = result?.response ?? result?.choices?.[0]?.message?.content;
       return {
-        requirements: parse(content, query),
+        requirements: validateIntent(query, parse(content, query)),
         provider: "Cloudflare Workers AI",
         tokens: result?.usage?.total_tokens ?? null,
         mode: "inference",
@@ -186,7 +187,7 @@ export async function extractIntent(query: string, signal?: AbortSignal): Promis
       const response = data as { candidates?: { content?: { parts?: { text?: unknown }[] }; finishReason?: string }[]; usageMetadata?: { totalTokenCount?: number } };
       content = response.candidates?.[0]?.content?.parts?.[0]?.text;
       return {
-        requirements: parse(content, query),
+        requirements: validateIntent(query, parse(content, query)),
         provider: "Gemini",
         tokens: response.usageMetadata?.totalTokenCount ?? null,
         mode: "inference",

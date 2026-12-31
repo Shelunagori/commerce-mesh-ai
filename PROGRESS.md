@@ -4,7 +4,7 @@ CommerceMesh AI is a proof of concept with three fictional storefronts, catalog-
 
 ## Verification
 
-- The current local suite passed TypeScript, ESLint, a production build, 20 unit tests, 22 PostgreSQL integration tests, and 25 Playwright end-to-end tests.
+- The current local suite passed TypeScript, ESLint, a production build, 23 unit tests, 27 PostgreSQL integration tests, and 28 Playwright end-to-end tests (one operator-token test skipped).
 - On Vercel, all three guided searches returned live Cloudflare inference and all three explicitly approved sandbox orders were confirmed. The Stillform quote and purchase used remote Cloudflare Browser Run. An MCP SDK client connected and discovered seven tools and three merchants. See [hosted verification](docs/hosted-verification.json).
 - Four checkout routes completed 30 isolated sandbox iterations each. Results and raw samples are in [evaluation](docs/evaluation.md).
 - Cloudflare and Gemini inference, provider fallback, a remote Browser Run CDP connection, WebMCP registration through a controlled shim, and an independent MCP SDK client were checked. Sanitized records are linked from [evaluation](docs/evaluation.md).

@@ -10,6 +10,7 @@ import { extractMission, missionInput, optimizeMission } from "@/lib/missions";
 import { z } from "zod";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { validateMissionPlan } from "@/lib/constraint-validation";
 
 function approvalDigest(
   mission: typeof s.purchaseMissions.$inferSelect,
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const [mission] = await db.select().from(s.purchaseMissions).where(and(eq(s.purchaseMissions.id, id), eq(s.purchaseMissions.viewerId, viewerId)));
   if (!mission) return NextResponse.json({ error: "Mission not found" }, { status: 404 });
   try {
-    const input = z.object({ action: z.enum(["approve", "step", "replan", "reconcile"]), planId: z.string().uuid().optional(), injectFailure: z.boolean().optional(), query: missionInput.shape.query.optional(), strategy: z.enum(["cost", "fastest", "match"]).optional() }).parse(await req.json());
+    const input = z.object({ action: z.enum(["approve", "step", "replan", "reconcile"]), planId: z.string().uuid().optional(), injectFailure: z.boolean().optional(), query: missionInput.shape.query.optional(), budgetCents: z.number().int().positive().optional(), strategy: z.enum(["cost", "fastest", "match"]).optional() }).parse(await req.json());
     if (input.injectFailure) {
       const configured = process.env.DEMO_ADMIN_TOKEN || "";
       const provided = req.headers.get("x-demo-admin-token") || "";
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         const [lockedMission] = await tx.select().from(s.purchaseMissions).where(eq(s.purchaseMissions.id, id));
         if (lockedMission.status !== "awaiting_approval") throw new Error("Mission state changed; reload before approving.");
         const lockedItems = await tx.select().from(s.missionItems).where(eq(s.missionItems.missionId, id));
+        validateMissionPlan(lockedItems, plan.selections as { itemId: string; offer: Offer }[], plan.totalCents, lockedMission.budgetCents);
         const priorAttempts = await tx.select().from(s.missionAttempts).where(eq(s.missionAttempts.missionId, id));
         const priorPlans = await tx.select().from(s.missionPlans).where(eq(s.missionPlans.missionId, id));
         const committed = priorAttempts.filter(x => ["confirmed", "executing", "reconciliation_required"].includes(x.status)).reduce((sum, x) => sum + ((priorPlans.find(p => p.id === x.planId)?.selections as { itemId: string; offer: Offer }[] | undefined)?.find(y => y.itemId === x.itemId)?.offer.totalCents || 0), 0);
@@ -107,16 +109,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       try {
       const editedQuery = input.query ?? mission.query;
       const strategy = input.strategy ?? (mission.requirements as { strategy?: "cost" | "fastest" | "match" }).strategy ?? "cost";
-      const extracted = input.query ? await extractMission(editedQuery) : null;
+      const extracted = input.budgetCents === undefined && input.query && input.query !== mission.query ? await extractMission(editedQuery) : null;
       if (extracted && extracted.items.length !== items.length) throw new Error("Keep the same items when editing this mission. Change their preferences or budget, then replan.");
-      const revisedItems = items.map((item, index) => ({ ...item, requirements: extracted?.items[index] ?? item.requirements }));
+      const revisedItems = items.map((item, index) => ({ ...item, requirements: extracted?.items[index]?.query === (item.requirements as Requirements).query ? item.requirements : extracted?.items[index] ?? item.requirements }));
       for (const item of revisedItems.filter(candidate => candidate.status === "confirmed")) {
         const previous = items.find(candidate => candidate.id === item.id)!.requirements as Requirements;
         const updated = item.requirements as Requirements;
         if (["category", "color", "size", "quantity", "maxDeliveryDays"].some(key => JSON.stringify(previous[key as keyof Requirements]) !== JSON.stringify(updated[key as keyof Requirements])))
           throw new Error("Confirmed items cannot be changed. Edit only unfinished requirements or the shared budget.");
       }
-      const budgetCents = extracted ? extracted.budgetCents ?? null : mission.budgetCents;
+      const budgetCents = input.budgetCents ?? (extracted ? extracted.budgetCents ?? null : mission.budgetCents);
       const unfinished = revisedItems.filter(x => x.status !== "confirmed");
       const attempts = await db.select().from(s.missionAttempts).where(eq(s.missionAttempts.missionId, id));
       const plans = await db.select().from(s.missionPlans).where(eq(s.missionPlans.missionId, id));

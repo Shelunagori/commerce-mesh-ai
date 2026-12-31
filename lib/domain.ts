@@ -256,10 +256,10 @@ export function rankOffer(
   return { ...base, score, reasons };
 }
 export function searchOffers(req: Requirements): Offer[] {
+  if (req.category === "product") return [];
   const result: Offer[] = [];
   for (const product of products) {
     if (
-      req.category !== "product" &&
       !product.category.includes(req.category.toLowerCase())
     )
       continue;
