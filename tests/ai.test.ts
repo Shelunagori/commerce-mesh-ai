@@ -132,6 +132,16 @@ it("normalizes a non-wearable category and nullable omitted fields only", async 
   expect(result.requirements.size).toBeUndefined();
 });
 
+it("treats an empty optional size on non-wearable products as omitted", async () => {
+  process.env.CLOUDFLARE_ACCOUNT_ID = "test";
+  process.env.CLOUDFLARE_API_TOKEN = "test";
+  delete process.env.GEMINI_API_KEY;
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ result: { response: { category: "desk lamp", color: "black", size: "", maxBudgetCents: 10000 } } }) }));
+  const result = await extractIntent("black desk lamp under $100");
+  expect(result.requirements.size).toBeUndefined();
+  expect(result.requirements.category).toBe("desk lamp");
+});
+
 it("rejects invalid constraints and logs exact issue paths without values", async () => {
   process.env.CLOUDFLARE_ACCOUNT_ID = "test";
   process.env.CLOUDFLARE_API_TOKEN = "test";

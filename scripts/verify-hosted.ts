@@ -1,4 +1,5 @@
 import { writeFile } from "node:fs/promises";
+import { setTimeout as pause } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -8,6 +9,13 @@ const scenarios = [
   { name: "WebMCP HTTP", query: "Black backpack under $100, within 3 days", category: "backpack", merchant: "fieldwork", productId: "pack-01", variantId: "p1-b-os" },
   { name: "Remote browser", query: "Black desk lamp under $100, within 4 days", category: "desk lamp", merchant: "stillform", productId: "desk-01", variantId: "d1-b-os" },
 ] as const;
+function safeError(value: unknown) {
+  if (typeof value !== "string") return null;
+  if (/\b429\b|capacity|quota|rate limit/i.test(value)) return "remote_browser_quota";
+  if (/Shopping request not found/.test(value)) return "visitor_session_mismatch";
+  if (/Configured AI providers failed/.test(value)) return "ai_providers_unavailable";
+  return "request_failed";
+}
 
 async function post(path: string, body: unknown, headers: Record<string, string> = {}) {
   const started = performance.now();
@@ -16,7 +24,7 @@ async function post(path: string, body: unknown, headers: Record<string, string>
     body: JSON.stringify(body), signal: AbortSignal.timeout(45000),
   });
   const data = await response.json();
-  return { status: response.status, data, wallMs: Math.round(performance.now() - started) };
+  return { status: response.status, data, wallMs: Math.round(performance.now() - started), cookie: response.headers.get("set-cookie")?.split(";")[0] ?? "" };
 }
 
 async function main() {
@@ -33,20 +41,21 @@ async function main() {
         size: search.data.requirements?.size ?? null,
         offerCount: search.data.offers?.length ?? 0,
         selectedMerchantFound: Boolean(search.data.offers?.some((offer: { merchantId: string }) => offer.merchantId === scenario.merchant)),
-        failureCategories: search.data.execution?.fallbackReasons ?? (search.data.error ? [search.data.error] : []),
+        failureCategories: search.data.execution?.fallbackReasons ?? (search.data.error ? [safeError(search.data.error)] : []),
       };
       if (search.status !== 200 || search.data.execution?.mode !== "inference" || search.data.requirements?.category !== scenario.category || !search.data.offers?.some((offer: { merchantId: string }) => offer.merchantId === scenario.merchant)) throw Error("Guided search failed");
       const quote = scenario.name === "UCP"
         ? await post("/api/ucp/checkout-sessions", { line_items: [{ item: { id: scenario.variantId }, quantity: 1 }] })
-        : await post("/api/checkout", { productId: scenario.productId, variantId: scenario.variantId, quantity: 1, requestId: search.data.requestId });
+        : await post("/api/checkout", { productId: scenario.productId, variantId: scenario.variantId, quantity: 1, requestId: search.data.requestId }, { cookie: search.cookie });
       const token = scenario.name === "UCP" ? quote.data.metadata?.demo_access_token : quote.data.accessToken;
       const total = scenario.name === "UCP" ? quote.data.totals?.find((item: { type: string }) => item.type === "total")?.amount : quote.data.totalCents;
-      row.checkout = { status: quote.status, wallMs: quote.wallMs, protocol: scenario.name === "UCP" ? "ucp" : quote.data.protocol ?? null, executionMode: quote.data.executionMode ?? "ucp_quote_subset", quoteCreated: Boolean(quote.data.id && token && total), error: quote.status >= 400 ? quote.data.error ?? "checkout_failed" : null };
+      row.checkout = { status: quote.status, wallMs: quote.wallMs, protocol: scenario.name === "UCP" ? "ucp" : quote.data.protocol ?? null, executionMode: quote.data.executionMode ?? (scenario.name === "UCP" ? "ucp_quote_subset" : null), quoteCreated: Boolean(quote.data.id && token && total), error: quote.status >= 400 ? safeError(quote.data.error) : null };
       if (quote.status >= 400 || !quote.data.id || !token || !total) throw Error("Checkout quote failed");
       if (scenario.name === "Remote browser" && quote.data.executionMode !== "remote_browser_verified") throw Error("Remote browser execution was not verified");
       if (scenario.name === "WebMCP HTTP" && quote.data.executionMode !== "http_compatibility") throw Error("WebMCP HTTP route was not used");
+      if (scenario.name === "Remote browser") await pause(21000);
       const approval = await post(`/api/checkout/${quote.data.id}/approve`, { approvedTotalCents: total, idempotencyKey: crypto.randomUUID() }, { "x-checkout-token": token });
-      row.approval = { status: approval.status, wallMs: approval.wallMs, orderCreated: Boolean(approval.data.order?.id || approval.data.orderId), outcome: approval.data.status ?? approval.data.order?.status ?? null, error: approval.status >= 400 ? approval.data.error ?? "approval_failed" : null };
+      row.approval = { status: approval.status, wallMs: approval.wallMs, orderCreated: Boolean(approval.data.order?.id || approval.data.orderId), outcome: approval.data.status ?? approval.data.order?.status ?? null, error: approval.status >= 400 ? safeError(approval.data.error) : null };
       if (approval.status >= 400) throw Error("Sandbox approval failed");
       row.success = true;
     } catch (error) {

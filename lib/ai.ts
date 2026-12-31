@@ -104,8 +104,8 @@ function parse(content: unknown, query: string) {
   return requirementsSchema.parse({
     ...obj,
     category: typeof category === "string" ? categories[category] || category : category,
-    color: obj.color === null ? undefined : obj.color,
-    size: obj.size === null ? undefined : typeof obj.size === "number" ? String(obj.size) : obj.size,
+    color: obj.color === null || obj.color === "" ? undefined : obj.color,
+    size: obj.size === null || obj.size === "" ? undefined : typeof obj.size === "number" ? String(obj.size) : obj.size,
     maxBudgetCents: obj.maxBudgetCents === null ? undefined : obj.maxBudgetCents,
     maxDeliveryDays: obj.maxDeliveryDays === null ? undefined : obj.maxDeliveryDays,
     query,

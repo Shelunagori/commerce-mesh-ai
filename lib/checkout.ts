@@ -188,11 +188,14 @@ export async function approveCheckout(
           });
       } catch (error) {
         const latest = await getSession(id, token);
-        if (latest.status !== "confirmed")
+        if (latest.status !== "confirmed") {
+          const quotaExceeded = error instanceof Error && /\b429\b/.test(error.message);
+          console.warn("Browser checkout execution failed", { category: quotaExceeded ? "remote_browser_quota" : "browser_execution_error" });
           throw new CheckoutError(
-            error instanceof Error ? error.message : "Browser checkout failed",
+            quotaExceeded ? "Remote browser capacity is temporarily unavailable" : "Browser checkout failed; the sandbox order was not confirmed",
             503,
           );
+        }
       }
       const [order] = await db
         .select()

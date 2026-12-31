@@ -2,6 +2,8 @@
 
 CommerceMesh AI is a proof of concept for one commerce gateway between buyer agents and independent merchants. It explores catalog-backed discovery, explainable offer ranking, capability-aware checkout, and explicitly approved sandbox orders across three fictional merchants.
 
+**Live sandbox demo:** https://commerce-mesh-ai.vercel.app/
+
 ## Capabilities
 
 - Natural-language shopping requests through Cloudflare Workers AI, Gemini fallback, or a labeled deterministic fixture.

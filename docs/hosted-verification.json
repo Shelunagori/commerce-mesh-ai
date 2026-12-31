@@ -1,0 +1,105 @@
+{
+  "recordedAt": "2026-12-31T12:46:22.427Z",
+  "origin": "https://commerce-mesh-ai.vercel.app",
+  "scenarios": [
+    {
+      "name": "UCP",
+      "search": {
+        "status": 200,
+        "wallMs": 1292,
+        "serverMs": 795,
+        "provider": "Cloudflare Workers AI",
+        "mode": "inference",
+        "category": "running shoes",
+        "size": "9",
+        "offerCount": 7,
+        "selectedMerchantFound": true,
+        "failureCategories": []
+      },
+      "checkout": {
+        "status": 201,
+        "wallMs": 449,
+        "protocol": "ucp",
+        "executionMode": "ucp_quote_subset",
+        "quoteCreated": true,
+        "error": null
+      },
+      "approval": {
+        "status": 200,
+        "wallMs": 1007,
+        "orderCreated": true,
+        "outcome": "confirmed",
+        "error": null
+      },
+      "success": true
+    },
+    {
+      "name": "WebMCP HTTP",
+      "search": {
+        "status": 200,
+        "wallMs": 1017,
+        "serverMs": 562,
+        "provider": "Cloudflare Workers AI",
+        "mode": "inference",
+        "category": "backpack",
+        "size": null,
+        "offerCount": 2,
+        "selectedMerchantFound": true,
+        "failureCategories": []
+      },
+      "checkout": {
+        "status": 200,
+        "wallMs": 486,
+        "protocol": "webmcp",
+        "executionMode": "http_compatibility",
+        "quoteCreated": true,
+        "error": null
+      },
+      "approval": {
+        "status": 200,
+        "wallMs": 786,
+        "orderCreated": true,
+        "outcome": "confirmed",
+        "error": null
+      },
+      "success": true
+    },
+    {
+      "name": "Remote browser",
+      "search": {
+        "status": 200,
+        "wallMs": 979,
+        "serverMs": 572,
+        "provider": "Cloudflare Workers AI",
+        "mode": "inference",
+        "category": "desk lamp",
+        "size": null,
+        "offerCount": 2,
+        "selectedMerchantFound": true,
+        "failureCategories": []
+      },
+      "checkout": {
+        "status": 200,
+        "wallMs": 2048,
+        "protocol": "browser",
+        "executionMode": "remote_browser_verified",
+        "quoteCreated": true,
+        "error": null
+      },
+      "approval": {
+        "status": 200,
+        "wallMs": 2902,
+        "orderCreated": true,
+        "outcome": "confirmed",
+        "error": null
+      },
+      "success": true
+    }
+  ],
+  "mcp": {
+    "connected": true,
+    "wallMs": 1384,
+    "toolCount": 7,
+    "merchantCount": 3
+  }
+}

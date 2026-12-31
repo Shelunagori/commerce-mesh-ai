@@ -1,5 +1,9 @@
 # Local evaluation record
 
+## Hosted integration verification (separate from local benchmarks)
+
+The [Vercel verification record](hosted-verification.json) captures three guided live inference searches and three explicitly approved sandbox orders on 2026-12-31. UCP, WebMCP HTTP compatibility, and remote Cloudflare Browser Run each confirmed an order. The desk lamp search took 979 ms from the verifier (572 ms server duration); remote browser quote and approval took 2048 ms and 2902 ms, with a deliberate 21 second gap to respect Cloudflare's Free plan browser acquisition limit. An MCP SDK client connected, listed seven tools, and discovered three merchants. These are single integration observations, not hosted benchmarks or latency percentiles. Hosted forced Gemini fallback and native WebMCP remain unverified.
+
 Recorded 2026-12-31 with `pnpm benchmark`: a fresh `commerce_benchmark` PostgreSQL database, seeded fictional catalogs, the Next.js production server, local Playwright Chromium, explicit deterministic intent fixture mode, and sandbox payments. Each of four routes completed 30 separate checkout initializations, approvals, payment simulations, and persistent order confirmations. The browser route repeated the visible storefront product, cart, quote, approval, and confirmation flow. No remote browser or live payment was included.
 
 | Route                     | Passed | Failed | Average total | p50 total | p95 total | Average initialization | Average checkout execution | Average sandbox payment stage |
