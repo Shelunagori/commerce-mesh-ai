@@ -51,7 +51,7 @@ export default async function Marketplace() {
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {m.activeCapabilities.map((p) => (
                 <span className="tag teal" key={p}>
-                  {p === "webmcp" ? "WebMCP · HTTP compatibility" : p === "ucp" ? "UCP subset" : p === "browser" ? "Local browser" : "Direct API"}
+                  {p === "webmcp" ? "WebMCP · HTTP compatibility" : p === "ucp" ? "UCP subset" : p === "browser" ? process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? "Remote browser" : "Local browser" : "Direct API"}
                 </span>
               ))}
             </div>

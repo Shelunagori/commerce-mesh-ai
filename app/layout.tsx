@@ -26,7 +26,7 @@ export default function RootLayout({
             </div>
             <div className="sidebar-foot">
               <span className="live-dot" />
-              Local demo environment
+              {process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? "Hosted demo environment" : "Local demo environment"}
               <br />
               Sandbox purchases only
             </div>

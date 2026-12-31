@@ -1,6 +1,6 @@
 import { z } from "zod";
 export const requirementsSchema = z.object({
-  category: z.string().min(1),
+  category: z.enum(["running shoes", "backpack", "desk lamp", "tote bag", "product"]),
   query: z.string().min(1),
   color: z.string().optional(),
   size: z.string().optional(),
