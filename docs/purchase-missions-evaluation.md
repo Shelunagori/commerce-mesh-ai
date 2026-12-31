@@ -15,6 +15,12 @@ For the final recovery E2E run, persisted event durations recorded 6 ms for conc
 
 Screenshots in [`missions-screenshots`](./missions-screenshots) show the desktop plan, execution, partial failure, revised plan, final outcome, and mobile infeasible-budget state.
 
+## Focused UX and automatic execution regression
+
+The updated plan and execution screens were visually checked at desktop light and dark widths and on mobile. [The dark plan](./missions-screenshots/mission-plan-dark-desktop.png), [live execution](./missions-screenshots/mission-execution-desktop.png), [partial failure](./missions-screenshots/mission-partial-desktop.png), and [mobile budget result](./missions-screenshots/mission-infeasible-mobile.png) are captured from isolated local Playwright runs.
+
+The final isolated local run passed 27/27 Playwright tests and 24/24 integration tests; the production build and TypeScript checks passed. One exact-plan approval automatically produced two confirmed orders across two merchants after a reload. A controlled second-item failure stopped execution, kept the first order, and required fresh approval of revision 2 before completion. The mobile infeasible plan had no approval action. A mock cooldown honored its retry timer; concurrent tabs produced no duplicate order; changed plan contents failed the approval-digest check. These tests used fixture intent and sandbox adapters. The earlier hosted outcomes below predate this UX deployment.
+
 ## Hosted deployment verification
 
 The direct Neon `neondb` target was checked without exposing credentials. Migration `0005` contained only six new mission tables, their foreign keys, and indexes. Before applying it, a private PostgreSQL 18 archive was created and successfully restored into a separate local database; restored counts matched the hosted baseline: 3 merchants, 6 products, 12 inventory rows, 12 checkout sessions and 6 orders. The migration ran as one transaction. Existing commerce counts and monetary totals matched immediately before and after it, and the six mission tables, constraints, and indexes were verified. Subsequent hosted sandbox tests intentionally added new checkout and order records.

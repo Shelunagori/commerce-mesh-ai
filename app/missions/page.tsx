@@ -1,29 +1,284 @@
 "use client";
-import { useEffect, useState } from "react";
+
 import Image from "next/image";
-import { formatMoney, type Offer } from "@/lib/domain";
+import Link from "next/link";
+import { ArrowRight, Check, Clock3, LoaderCircle, RotateCw, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { formatMoney, type Offer, type Requirements } from "@/lib/domain";
+import styles from "./missions.module.css";
+
 type Selection = { itemId: string; offer: Offer };
-type Plan = { id: string; revision: number; selections: Selection[]; totalCents: number; status: string };
-type Detail = { mission: { id: string; status: string; budgetCents: number | null; query: string }; items: { id: string; status: string; requirements: { query: string } }[]; plans: Plan[]; events: { id: string; stage: string; createdAt: string; details: unknown }[]; attempts: { id: string; itemId: string; planId: string; status: string; detail: string | null }[]; confirmedCents: number; remainingCents: number | null };
-const examples = ["I need comfortable black running shoes in size 9, a black backpack, and a black desk lamp. My budget is $300 and everything must arrive within 4 days.", "I need black running shoes in size 9 and a black backpack. My budget is $100 and both must arrive within 3 days."];
+type Plan = { id: string; revision: number; selections: Selection[]; totalCents: number; status: string; expiresAt: string };
+type Item = { id: string; status: string; sessionId: string | null; requirements: Requirements };
+type Attempt = { id: string; itemId: string; planId: string; status: string; detail: string | null; sessionId: string | null };
+type Event = { id: string; itemId: string | null; stage: string; createdAt: string; details: unknown; durationMs: number | null };
+type Detail = {
+  mission: { id: string; status: string; budgetCents: number | null; query: string; requirements: { strategy?: "cost" | "fastest" | "match" } };
+  items: Item[]; plans: Plan[]; events: Event[]; attempts: Attempt[];
+  confirmedCents: number; remainingCents: number | null;
+};
+type History = { id: string; query: string; status: string };
+const scenarios = [
+  { title: "Multi-merchant purchasing", description: "Shoes, a backpack, and a lamp within a shared delivery window.", query: "I need comfortable black running shoes in size 9, a black backpack, and a black desk lamp. My budget is $300 and everything must arrive within 4 days." },
+  { title: "Budget constraint challenge", description: "See the lowest complete plan when the requested budget is too low.", query: "I need black running shoes in size 10 and a black backpack. My budget is $100 and both must arrive within 3 days." },
+];
+const strategyNames = { cost: "Lowest total cost", fastest: "Fastest complete delivery", match: "Best constraint match" };
+const storageKey = "commerce-mission-active";
+const maxCooldownRetries = 3;
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const eventInfo = (event: Event) => event.details as { message?: string; intentionallyInjected?: boolean; order?: { order?: { id?: string } }; retryAfterSeconds?: number } | null;
+const titleCase = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
+
+function Stepper({ status }: { status: string }) {
+  const active = status === "planning" ? 1 : status === "awaiting_approval" ? 2 : status === "executing" ? 3 : 4;
+  return <ol className={styles.stepper} aria-label="Mission progress">
+    {["Request", "Planning", "Approval", "Execution", "Outcome"].map((label, index) => {
+      const state = index < active ? "complete" : index === active ? "current" : "upcoming";
+      return <li key={label} className={styles[state]} aria-current={state === "current" ? "step" : undefined}>
+        <span className={styles.stepLine} />
+        <span>{label}</span>
+      </li>;
+    })}
+  </ol>;
+}
+
+function Requirement({ item }: { item: Item }) {
+  const req = item.requirements;
+  const parts = [req.color, req.size ? `size ${req.size}` : null, req.quantity > 1 ? `qty ${req.quantity}` : null, req.maxDeliveryDays ? `within ${req.maxDeliveryDays} days` : null].filter(Boolean);
+  return <span>{req.category}{parts.length ? ` · ${parts.join(" · ")}` : ""}</span>;
+}
+
 export default function MissionsPage() {
-  const [query, setQuery] = useState(examples[0]);
-  const [busy, setBusy] = useState(""); const [error, setError] = useState("");
-  const [detail, setDetail] = useState<Detail | null>(null); const [explanation, setExplanation] = useState("");
-  const [history, setHistory] = useState<{ id: string; query: string; status: string }[]>([]);
-  async function refresh(id: string) { const res = await fetch(`/api/missions/${id}`); if (res.ok) setDetail(await res.json()); }
-  useEffect(() => { fetch("/api/missions").then(r => r.json()).then(x => setHistory(x.missions || [])).catch(() => {}); }, []);
-  async function create() { setBusy("planning"); setError(""); setDetail(null); try { const res = await fetch("/api/missions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error); setExplanation(data.explanation); await refresh(data.missionId); setHistory(h => [{ id: data.missionId, query, status: data.feasible ? "awaiting_approval" : "planning" }, ...h]); } catch(e) { setError(e instanceof Error ? e.message : "Planning failed"); } finally { setBusy(""); } }
-  async function act(action: "approve" | "step" | "replan" | "reconcile") { if (!detail) return; setBusy(action); setError(""); try { const res = await fetch(`/api/missions/${detail.mission.id}/action`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, planId: detail.plans[0]?.id }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error || data.detail); if (data.explanation) setExplanation(data.explanation); await refresh(detail.mission.id); } catch(e) { setError(e instanceof Error ? e.message : "Action failed"); await refresh(detail.mission.id); } finally { setBusy(""); } }
-  const plan = detail?.plans[0]; const budget = detail?.mission.budgetCents;
-  const currentConfirmed = detail?.attempts.filter(a => a.planId === plan?.id && a.status === "confirmed").reduce((sum, a) => sum + (plan?.selections.find(x => x.itemId === a.itemId)?.offer.totalCents || 0), 0) || 0;
+  const [query, setQuery] = useState(scenarios[0].query);
+  const [strategy, setStrategy] = useState<"cost" | "fastest" | "match">("cost");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [explanation, setExplanation] = useState("");
+  const [history, setHistory] = useState<History[]>([]);
+  const [driver, setDriver] = useState<"idle" | "running" | "paused">("idle");
+  const [driverNote, setDriverNote] = useState("");
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+  const [clock, setClock] = useState(() => Date.now());
+  const [runVersion, setRunVersion] = useState(0);
+  const busyRef = useRef(false);
+  const selectedIdRef = useRef<string | null>(null);
+  const planRef = useRef<HTMLDivElement>(null);
+
+  const loadMission = useCallback(async (id: string) => {
+    const response = await fetch(`/api/missions/${id}`, { cache: "no-store" });
+    if (!response.ok) throw new Error("Mission could not be loaded for this visitor.");
+    const value = await response.json() as Detail;
+    if (selectedIdRef.current === id) setDetail(value);
+    return value;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function restore() {
+      try {
+        const response = await fetch("/api/missions", { cache: "no-store" });
+        if (!response.ok) return;
+        const value = await response.json() as { missions: History[] };
+        if (cancelled) return;
+        setHistory(value.missions || []);
+        const saved = localStorage.getItem(storageKey);
+        if (saved && value.missions.some(mission => mission.id === saved)) { selectedIdRef.current = saved; await loadMission(saved); }
+      } catch { /* The creation form stays usable when history is unavailable. */ }
+    }
+    void restore();
+    return () => { cancelled = true; };
+  }, [loadMission]);
+
+  const secondsLeft = cooldownUntil ? Math.max(0, Math.ceil((cooldownUntil - clock) / 1000)) : 0;
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [cooldownUntil]);
+
+  const missionId = detail?.mission.id;
+  const missionStatus = detail?.mission.status;
+  useEffect(() => {
+    if (!missionId || missionStatus !== "executing") return;
+    const id = missionId;
+    let cancelled = false;
+    async function drive() {
+      setDriver("running");
+      setDriverNote("");
+      let cooldownRetries = 0;
+      let completedSteps = 0;
+      while (!cancelled && completedSteps <= 10) {
+        let current: Detail;
+        try { current = await loadMission(id); }
+        catch { setDriverNote("Connection interrupted. Resume when the mission is reachable."); break; }
+        if (cancelled || current.mission.status !== "executing") break;
+        const stepRequest = fetch(`/api/missions/${id}/action`, {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "step", planId: current.plans[0]?.id }),
+          signal: AbortSignal.timeout(60_000),
+        }).catch(() => null);
+        let settled = false;
+        void stepRequest.then(() => { settled = true; });
+        while (!settled && !cancelled) {
+          await wait(900);
+          if (!settled && !cancelled) await loadMission(id).catch(() => null);
+        }
+        const response = await stepRequest;
+        if (cancelled) break;
+        if (!response) { setDriverNote("Connection interrupted. No new checkout will be attempted until you resume."); break; }
+        const result = await response.json().catch(() => ({})) as { status?: string; error?: string; message?: string; retryAfterSeconds?: number };
+        if (response.ok && (result.status === "confirmed" || result.status === "completed")) {
+          completedSteps++;
+          cooldownRetries = 0;
+          setCooldownUntil(null);
+          const updated = await loadMission(id);
+          if (updated.mission.status !== "executing") break;
+          continue;
+        }
+        if (response.status === 429 && result.status === "cooldown") {
+          if (++cooldownRetries > maxCooldownRetries) { setDriverNote("Browser capacity is still unavailable. Resume after the provider cooldown."); break; }
+          const retryAfter = Math.max(1, Math.min(60, Number(result.retryAfterSeconds || response.headers.get("Retry-After") || 20)));
+          setClock(Date.now());
+          setCooldownUntil(Date.now() + retryAfter * 1000);
+          setDriverNote(result.message || "Waiting for remote browser capacity. No purchase is in progress.");
+          await wait(retryAfter * 1000);
+          if (cancelled) break;
+          setCooldownUntil(null);
+          continue;
+        }
+        if (response.status === 202 && result.status === "executing") {
+          let moved = false;
+          for (let poll = 0; poll < 45 && !cancelled; poll++) {
+            await wait(2000);
+            if (cancelled) break;
+            const updated = await loadMission(id).catch(() => null);
+            if (!updated || updated.mission.status !== "executing") { moved = true; break; }
+            const attempt = updated.attempts.find(a => a.planId === updated.plans[0]?.id && a.status === "executing");
+            if (!attempt) { moved = true; break; }
+          }
+          if (moved && !cancelled) continue;
+          setDriverNote("The checkout has not reported a final outcome. Check its existing order before any retry.");
+          break;
+        }
+        await loadMission(id).catch(() => null);
+        setDriverNote(result.error || result.message || "Execution stopped. Review the recorded outcome before continuing.");
+        break;
+      }
+      if (!cancelled) { setCooldownUntil(null); setDriver(previous => previous === "running" ? "paused" : previous); }
+    }
+    void drive();
+    return () => { cancelled = true; };
+  }, [missionId, missionStatus, runVersion, loadMission]);
+
+  async function create() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy("planning"); setError(""); setDetail(null); setExplanation(""); selectedIdRef.current = null;
+    try {
+      const response = await fetch("/api/missions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query, strategy }) });
+      const value = await response.json();
+      if (!response.ok) throw new Error(value.error || "Planning failed");
+      setExplanation(value.explanation || "");
+      localStorage.setItem(storageKey, value.missionId);
+      selectedIdRef.current = value.missionId;
+      await loadMission(value.missionId);
+      setHistory(previous => [{ id: value.missionId, query, status: value.feasible ? "awaiting_approval" : "planning" }, ...previous]);
+      requestAnimationFrame(() => planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Planning failed"); }
+    finally { busyRef.current = false; setBusy(""); }
+  }
+
+  async function act(action: "approve" | "replan" | "reconcile") {
+    if (!detail || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(action); setError("");
+    try {
+      const response = await fetch(`/api/missions/${detail.mission.id}/action`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action, planId: detail.plans[0]?.id }),
+      });
+      const value = await response.json();
+      if (!response.ok) throw new Error(value.error || value.detail || "Mission action failed");
+      if (value.explanation) setExplanation(value.explanation);
+      await loadMission(detail.mission.id);
+      if (action === "approve") requestAnimationFrame(() => planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Mission action failed");
+      await loadMission(detail.mission.id).catch(() => null);
+    } finally { busyRef.current = false; setBusy(""); }
+  }
+
+  function selectMission(id: string) {
+    setError(""); setExplanation(""); setDriverNote("");
+    localStorage.setItem(storageKey, id);
+    selectedIdRef.current = id;
+    void loadMission(id).then(() => requestAnimationFrame(() => planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))).catch(cause => setError(cause.message));
+  }
+
+  const plan = detail?.plans[0];
+  const budget = detail?.mission.budgetCents;
+  const currentConfirmed = detail?.attempts.filter(attempt => attempt.planId === plan?.id && attempt.status === "confirmed").reduce((total, attempt) => total + (plan?.selections.find(selection => selection.itemId === attempt.itemId)?.offer.totalCents || 0), 0) || 0;
   const priorSpend = (detail?.confirmedCents || 0) - currentConfirmed;
-  return <main className="mx-auto max-w-6xl px-5 py-10 space-y-8"><header><p className="text-sm uppercase tracking-widest opacity-60">CommerceMesh AI / orchestration</p><h1 className="text-4xl font-semibold mt-2">Purchase Missions</h1><p className="mt-3 opacity-70">Plan a complete, catalog-backed purchase across merchants. Every checkout requires approval.</p></header>
-  <section className="rounded-2xl border p-6 space-y-4"><h2 className="text-xl font-semibold">New mission</h2><label htmlFor="mission-query" className="block text-sm">Describe products, budget and delivery constraints</label><textarea id="mission-query" className="w-full min-h-28 rounded-xl border p-4 bg-transparent" value={query} onChange={e => setQuery(e.target.value)} /><div className="flex flex-wrap gap-2">{examples.map((x,i) => <button className="rounded-full border px-3 py-1 text-sm" key={i} onClick={() => setQuery(x)}>Example {i+1}</button>)}</div><button disabled={!!busy} onClick={create} className="rounded-lg bg-teal-700 text-white px-5 py-3 disabled:opacity-50">{busy === "planning" ? "Planning…" : "Build purchasing plan"}</button></section>
-  {error && <p role="alert" className="rounded-lg border border-red-400 p-4 text-red-700">{error}</p>}
-  {detail && <section className="grid gap-6 lg:grid-cols-[1fr_320px]"><div className="space-y-5"><div className="rounded-2xl border p-6"><div className="flex justify-between gap-4"><div><p className="text-sm uppercase opacity-60">Mission status</p><h2 className="text-2xl font-semibold capitalize">{detail.mission.status.replaceAll("_", " ")}</h2></div><span className="text-sm opacity-60">{detail.mission.id.slice(0,8)}</span></div><p className="mt-3 opacity-70">{explanation}</p></div>
-  {plan && <div className="rounded-2xl border p-6 space-y-4"><div className="flex justify-between"><h2 className="text-xl font-semibold">Plan revision {plan.revision}</h2><span>{plan.status}</span></div>{plan.selections.map(x => <div key={x.itemId} className="border-t py-4 flex gap-4"><Image src={x.offer.image} alt="" width={64} height={64} className="w-16 h-16 shrink-0 object-cover rounded-lg" /><div className="flex-1"><strong>{x.offer.productName}</strong><p className="text-sm opacity-70">{x.offer.merchantName} · {x.offer.color} / {x.offer.size} · {x.offer.quantity} × {formatMoney(x.offer.unitPriceCents)}</p><p className="text-sm opacity-70">Shipping {formatMoney(x.offer.shippingCents)} · {x.offer.deliveryDays} days · {x.offer.protocol.toUpperCase()}</p></div><strong>{formatMoney(x.offer.totalCents)}</strong></div>)}<div className="border-t pt-4 flex justify-between text-lg font-semibold"><span>Grand total</span><span>{formatMoney(plan.totalCents)}</span></div>{budget != null && <><div className="h-2 rounded-full bg-gray-200"><div className="h-full rounded-full bg-teal-600" style={{ width: `${Math.min(100, (priorSpend + plan.totalCents) / budget * 100)}%` }} /></div><p className="text-sm">Budget {formatMoney(budget)} · Prior confirmed {formatMoney(priorSpend)} · Projected remaining {formatMoney(budget - priorSpend - plan.totalCents)}</p></>}{detail.mission.status === "awaiting_approval" && (budget == null || priorSpend + plan.totalCents <= budget) && <button disabled={!!busy} onClick={() => act("approve")} className="rounded-lg bg-teal-700 px-5 py-3 text-white">{busy === "approve" ? "Approving…" : `Approve exact plan · ${formatMoney(plan.totalCents)}`}</button>}</div>}
-  <div className="rounded-2xl border p-6"><h2 className="text-xl font-semibold mb-4">Execution timeline</h2><ol className="space-y-4 border-l pl-5">{detail.events.map(e => <li key={e.id}><strong className="capitalize">{e.stage.replaceAll("_", " ")}{(e.details as { intentionallyInjected?: boolean } | null)?.intentionallyInjected ? " · intentionally injected sandbox failure" : ""}</strong><p className="text-xs opacity-60">{new Date(e.createdAt).toLocaleString()}</p></li>)}</ol></div></div>
-  <aside className="space-y-5"><div className="rounded-2xl border p-6 space-y-2"><h2 className="font-semibold">Budget and progress</h2><p>Confirmed: {formatMoney(detail.confirmedCents)}</p><p>Remaining: {detail.remainingCents == null ? "No budget specified" : formatMoney(detail.remainingCents)}</p><p>Orders: {detail.items.filter(x => x.status === "confirmed").length} / {detail.items.length}</p></div><div className="rounded-2xl border p-6 space-y-3"><h2 className="font-semibold">Items</h2>{detail.items.map(x => <p key={x.id} className="text-sm">{x.requirements.query} <span className="font-semibold capitalize">· {x.status.replaceAll("_", " ")}</span></p>)}</div>{plan?.status === "approved" && detail.mission.status !== "completed" && <button disabled={!!busy} onClick={() => act("step")} className="w-full rounded-lg bg-teal-700 px-5 py-3 text-white">{busy === "step" ? "Executing…" : "Execute next approved item"}</button>}{["partially_completed", "planning", "reconciliation_required"].includes(detail.mission.status) && <button disabled={!!busy || detail.mission.status === "reconciliation_required"} onClick={() => act("replan")} className="w-full rounded-lg border px-5 py-3">Replan unfinished items</button>}{(detail.mission.status === "reconciliation_required" || detail.attempts.some(x => x.status === "executing")) && <button disabled={!!busy} onClick={() => act("reconcile")} className="w-full rounded-lg border px-5 py-3">Check existing order outcome</button>}{detail.mission.status === "reconciliation_required" && <p className="text-sm">An unresolved payment remains blocked until the existing checkout is reconciled.</p>}</aside></section>}
-  {!!history.length && <section><h2 className="text-xl font-semibold mb-3">Recent missions</h2><div className="space-y-2">{history.map(x => <button key={x.id} onClick={() => { setExplanation(""); refresh(x.id); }} className="block w-full text-left rounded-lg border px-4 py-3"><span className="font-semibold capitalize">{x.status.replaceAll("_", " ")}</span> · {x.query}</button>)}</div></section>}</main>;
+  const projectedRemaining = budget == null || !plan ? null : budget - priorSpend - plan.totalCents;
+  const authorizedOutstanding = detail && plan && ["executing", "reconciliation_required"].includes(detail.mission.status)
+    ? plan.selections.filter(selection => detail.items.find(item => item.id === selection.itemId)?.status !== "confirmed").reduce((total, selection) => total + selection.offer.totalCents, 0) : 0;
+  const approvedPlan = detail?.events.some(event => event.stage === "plan_authorized" && (event.details as { planId?: string } | null)?.planId === plan?.id);
+  const active = detail && ["executing", "completed", "partially_completed", "reconciliation_required"].includes(detail.mission.status) && approvedPlan;
+  const strategyLabel = detail ? strategyNames[detail.mission.requirements.strategy || "cost"] : strategyNames[strategy];
+  const selectedMerchants = new Set(plan?.selections.map(selection => selection.offer.merchantId));
+  const completedCount = detail?.items.filter(item => item.status === "confirmed").length || 0;
+  const selectedItem = detail?.items.find(item => item.status === "executing" || item.status === "cooldown");
+  const isReview = !!detail && !active;
+
+  return <main className={`content ${styles.page}`}>
+    <header className={styles.pageHeader}>
+      <span className="eyebrow">CommerceMesh / Purchase Missions</span>
+      <h1 className="page-title">One objective. A coordinated purchase.</h1>
+      <p className="subtitle">Plan across merchants, approve the exact total once, and follow every sandbox order as it happens.</p>
+    </header>
+
+    {!detail ? <section className={styles.creation} aria-labelledby="new-mission-title">
+      <div className={styles.sectionTitle}><div><span className="eyebrow">New mission</span><h2 id="new-mission-title">Describe what you need</h2></div><span className={styles.sandboxNote}><ShieldCheck size={16} /> Sandbox purchases only</span></div>
+      <label className={styles.fieldLabel} htmlFor="mission-query">Products, preferences, shared budget and delivery deadline</label>
+      <textarea id="mission-query" className={styles.editor} value={query} onChange={event => setQuery(event.target.value)} rows={4} />
+      <div className={styles.scenarios} aria-label="Example missions">{scenarios.map(scenario => <button type="button" key={scenario.title} className={styles.scenario} onClick={() => setQuery(scenario.query)}><strong>{scenario.title}</strong><span>{scenario.description}</span><ArrowRight size={16} aria-hidden="true" /></button>)}</div>
+      <div className={styles.createActions}><label htmlFor="mission-strategy">Optimize for</label><select id="mission-strategy" value={strategy} onChange={event => setStrategy(event.target.value as typeof strategy)}>{Object.entries(strategyNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button type="button" className="btn primary" disabled={!!busy || query.trim().length < 12} onClick={create}>{busy === "planning" ? <LoaderCircle className={styles.spin} /> : <ArrowRight />} {busy === "planning" ? "Planning mission…" : "Build purchasing plan"}</button></div>
+    </section> : <section className={styles.requestSummary} aria-label="Current request"><div><span className="eyebrow">Buyer objective</span><p>{detail.mission.query}</p></div><button type="button" className="btn" onClick={() => { localStorage.removeItem(storageKey); selectedIdRef.current = null; setDetail(null); setError(""); setDriverNote(""); }}>New mission</button></section>}
+
+    {error && <div className={styles.alert} role="alert">{error}</div>}
+    {detail && <div ref={planRef} className={styles.missionArea}>
+      <section className={styles.missionCard} aria-label="Purchase mission">
+        <div className={styles.missionHeading}><div><span className="eyebrow">Mission {detail.mission.id.slice(0, 8)}</span><h2>{active ? detail.mission.status === "completed" ? "Mission outcome" : "Mission execution" : "Purchase mission"}</h2><p>{detail.items.length} {detail.items.length === 1 ? "product" : "products"} · {selectedMerchants.size} {selectedMerchants.size === 1 ? "merchant" : "merchants"}{plan ? ` · Revision ${plan.revision}` : ""}</p></div><span className={`${styles.statusPill} ${styles[detail.mission.status] || ""}`}>{titleCase(detail.mission.status)}</span></div>
+        <Stepper status={detail.mission.status} />
+
+        {isReview ? <div className={styles.review}>
+          {plan ? <>
+            <div className={styles.budgetGrid}><div><span>Global budget</span><strong>{budget == null ? "No cap" : formatMoney(budget)}</strong></div><div><span>{plan.revision > 1 ? "Revised plan" : "Optimized total"}</span><strong>{formatMoney(plan.totalCents)}</strong></div><div><span>Projected remaining</span><strong className={projectedRemaining != null && projectedRemaining < 0 ? styles.negative : styles.positive}>{projectedRemaining == null ? "—" : formatMoney(projectedRemaining)}</strong></div></div>
+            {budget != null && <div className={styles.budgetTrack} role="meter" aria-label="Projected budget usage" aria-valuemin={0} aria-valuemax={budget} aria-valuenow={Math.min(budget, priorSpend + plan.totalCents)}><span style={{ width: `${Math.min(100, (priorSpend + plan.totalCents) / budget * 100)}%` }} /></div>}
+            {detail.mission.status === "awaiting_approval" && (budget == null || projectedRemaining! >= 0) && <div className={styles.approvalBar}><button type="button" className={styles.approvalButton} onClick={() => act("approve")} disabled={!!busy}>{busy === "approve" ? <LoaderCircle className={styles.spin} /> : <ShieldCheck size={19} />} {busy === "approve" ? "Authorizing exact plan…" : `Approve & execute mission — ${formatMoney(plan.totalCents)}`}</button><span>One exact-plan authorization · Sandbox purchases only</span></div>}
+            <div className={styles.planIntro}><div><h3>Optimized purchasing plan</h3><p>{strategyLabel} · {explanation || (detail.events.find(event => event.stage === "plan_optimized")?.details as { explanation?: string } | null)?.explanation || "Catalog-backed offers selected under the stated constraints."}</p></div><span>{plan.selections.length} selected</span></div>
+            <div className={styles.offerList}>{plan.selections.map(selection => { const item = detail.items.find(candidate => candidate.id === selection.itemId); const offer = selection.offer; return <div key={selection.itemId} className={styles.offerRow}><Image src={offer.image} alt="" width={76} height={76} loading="eager" className={styles.productImage} /><div className={styles.offerInfo}><strong>{offer.productName}</strong><p>{offer.merchantName} · {offer.deliveryDays} {offer.deliveryDays === 1 ? "day" : "days"} · <span className={styles.route}>{offer.protocol === "webmcp" ? "WebMCP HTTP" : offer.protocol.toUpperCase()}</span></p><p className={styles.requirement}>Requested: {item && <Requirement item={item} />}</p><p className={styles.priceBreakdown}>{offer.quantity} × {formatMoney(offer.unitPriceCents)} + {formatMoney(offer.shippingCents)} shipping</p></div><strong className={styles.offerTotal}>{formatMoney(offer.totalCents)}</strong></div>; })}</div>
+            <div className={styles.planTotal}><span>Total including shipping</span><strong>{formatMoney(plan.totalCents)}</strong></div>
+            {priorSpend > 0 && <p className={styles.priorSpend}>{formatMoney(priorSpend)} from earlier confirmed orders remains preserved. The revised total covers unfinished items only.</p>}
+            <div className={`${styles.validation} ${projectedRemaining != null && projectedRemaining < 0 ? styles.invalid : ""}`}><Check size={18} aria-hidden="true" />{projectedRemaining != null && projectedRemaining < 0 ? `Lowest complete plan exceeds the budget by ${formatMoney(-projectedRemaining)}. Change the request to continue.` : "Selected catalog offers meet the stated item, inventory snapshot, delivery and budget constraints. Quotes are checked again before purchase."}</div>
+          </> : <div className={styles.emptyPlan}><h3>No complete purchasing plan</h3><p>{explanation || "No catalog-backed combination meets the requested constraints."}</p><button type="button" className="btn" onClick={() => setDetail(null)}>Revise request</button></div>}
+        </div> : <div className={styles.execution}>
+          <div className={styles.executionTop}><div><span className="eyebrow">Recorded progress</span><h3>{detail.mission.status === "completed" ? "All requested orders confirmed" : `${completedCount} of ${detail.items.length} orders confirmed`}</h3><p>{selectedItem ? `${selectedItem.status === "cooldown" ? "Waiting to resume" : "Executing"}: ${plan?.selections.find(selection => selection.itemId === selectedItem.id)?.offer.productName || selectedItem.requirements.category}` : detail.mission.status === "completed" ? "The mission has reached its recorded final outcome." : detail.mission.status === "reconciliation_required" ? "A checkout outcome needs reconciliation before further purchases." : detail.mission.status === "partially_completed" ? "Confirmed orders are preserved. Review the unfinished item before replanning." : "Continuing approved items from persisted state."}</p></div><div className={styles.progressCount}>{completedCount}/{detail.items.length}</div></div>
+          <div className={styles.executionTrack} role="progressbar" aria-label="Confirmed orders" aria-valuenow={completedCount} aria-valuemin={0} aria-valuemax={detail.items.length}><span style={{ width: `${detail.items.length ? completedCount / detail.items.length * 100 : 0}%` }} /></div>
+          {secondsLeft > 0 && <div className={styles.cooldown} role="status"><Clock3 size={18} /> Remote browser capacity cooldown: {secondsLeft}s remaining. The current checkout has not been purchased.</div>}
+          {driverNote && detail.mission.status === "executing" && <p className={styles.driverNote} role="status">{driverNote}</p>}
+          <div className={styles.executionItems}>{detail.items.map(item => { const selection = plan?.selections.find(candidate => candidate.itemId === item.id) || detail.plans.flatMap(revision => revision.selections).find(candidate => candidate.itemId === item.id); const offer = selection?.offer; const attempt = detail.attempts.find(candidate => candidate.itemId === item.id && candidate.planId === plan?.id) || detail.attempts.find(candidate => candidate.itemId === item.id); const order = detail.events.find(event => event.itemId === item.id && (event.stage === "order_confirmed" || event.stage === "order_reconciled")); const orderId = (order ? eventInfo(order)?.order?.order?.id : undefined) || (order?.details as { orderId?: string } | null)?.orderId; return <div key={item.id} className={styles.executionRow}><span className={`${styles.itemIcon} ${styles[item.status] || ""}`}>{item.status === "confirmed" ? <Check size={16} /> : ["executing", "cooldown"].includes(item.status) ? <LoaderCircle size={17} className={styles.spin} /> : <span>·</span>}</span><div><strong>{offer?.productName || item.requirements.category}</strong><p>{offer?.merchantName || "Catalog offer"} · {offer?.protocol === "webmcp" ? "WebMCP HTTP" : offer?.protocol?.toUpperCase() || "Route pending"}</p>{orderId && <small>Order {orderId.slice(0, 8)} · <Link href="/transactions">View transactions</Link></small>}{attempt?.detail && ["failed", "reconciliation_required"].includes(attempt.status) && <small className={styles.errorText}>{attempt.detail}</small>}</div><span className={`${styles.itemPill} ${styles[item.status] || ""}`}>{titleCase(item.status)}</span></div>; })}</div>
+          <div className={styles.spendGrid}><div><span>Confirmed spend</span><strong>{formatMoney(detail.confirmedCents)}</strong></div><div><span>Authorized outstanding</span><strong>{formatMoney(authorizedOutstanding)}</strong></div><div><span>Unallocated budget</span><strong>{budget == null ? "—" : formatMoney(budget - detail.confirmedCents - authorizedOutstanding)}</strong></div></div>
+          {detail.mission.status === "executing" && <div className={styles.executionNote}><p>{driver === "running" ? "Approved items continue automatically while this page is open. Closing the tab pauses client-driven steps; completed orders remain saved." : "Execution is paused in this tab. Confirmed orders remain saved."}</p>{driver === "paused" && <button type="button" className="btn primary" onClick={() => { setDriver("idle"); setRunVersion(version => version + 1); }}><RotateCw /> Resume approved mission</button>}</div>}
+          {detail.mission.status === "partially_completed" && <div className={styles.recovery}><strong>Recovery decision required</strong><p>Confirmed orders remain in place. Replanning searches unfinished items only and requires approval of the new revision.</p><button type="button" className="btn primary" onClick={() => act("replan")} disabled={!!busy}>{busy === "replan" ? "Searching alternatives…" : "Replan unfinished items"}</button></div>}
+          {detail.mission.status === "reconciliation_required" && <div className={styles.recovery}><strong>Payment outcome unresolved</strong><p>No item will be retried until its existing checkout is reconciled. A confirmed order is preserved if found.</p><button type="button" className="btn" onClick={() => act("reconcile")} disabled={!!busy}>{busy === "reconcile" ? "Checking existing order…" : "Check existing order outcome"}</button></div>}
+          {detail.mission.status === "completed" && <div className={styles.outcome}><Check size={19} /><div><strong>Mission completed</strong><p>{completedCount} confirmed sandbox {completedCount === 1 ? "order" : "orders"} · {formatMoney(detail.confirmedCents)} spent{detail.remainingCents != null ? ` · ${formatMoney(detail.remainingCents)} remaining` : ""}</p></div></div>}
+        </div>}
+      </section>
+      {detail.plans.length > 1 && <section className={styles.revisions}><h3>Plan revisions</h3><div>{detail.plans.map(revision => <span key={revision.id}>Revision {revision.revision} · {formatMoney(revision.totalCents)} · {titleCase(revision.status)}</span>)}</div></section>}
+      <section className={styles.timeline}><div className={styles.timelineHead}><div><span className="eyebrow">Auditable activity</span><h2>Execution timeline</h2></div><Link href="/inspector" className="btn">Detailed traces <ArrowRight /></Link></div><ol>{detail.events.map(event => <li key={event.id}><span className={styles.eventDot} /><div><strong>{titleCase(event.stage)}{eventInfo(event)?.intentionallyInjected ? " · intentionally injected sandbox failure" : ""}</strong><p>{eventInfo(event)?.message || (event.durationMs != null ? `${event.durationMs} ms recorded` : "Persisted mission event")}</p></div><time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleTimeString()}</time></li>)}</ol></section>
+    </div>}
+    {history.length > 0 && <section className={styles.history}><h2>Recent missions</h2><div>{history.map(mission => <button type="button" key={mission.id} onClick={() => selectMission(mission.id)} aria-current={detail?.mission.id === mission.id ? "true" : undefined}><span>{titleCase(mission.id === detail?.mission.id ? detail.mission.status : mission.status)}</span><strong>{mission.query}</strong><ArrowRight size={16} /></button>)}</div></section>}
+  </main>;
 }

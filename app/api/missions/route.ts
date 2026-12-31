@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     const viewerId = viewerFor(req), started = performance.now();
     const extracted = await extractMission(query);
     const intentMs = Math.round(performance.now() - started);
-    const [mission] = await db.insert(s.purchaseMissions).values({ viewerId, query, budgetCents: extracted.budgetCents, requirements: extracted }).returning();
+    const [mission] = await db.insert(s.purchaseMissions).values({ viewerId, query, budgetCents: extracted.budgetCents, requirements: { ...extracted, strategy } }).returning();
     const items = await db.insert(s.missionItems).values(extracted.items.map((requirements, position) => ({ missionId: mission.id, requirements, position }))).returning();
     await db.insert(s.missionEvents).values({ missionId: mission.id, stage: "intent_extracted", durationMs: intentMs, details: extracted.providers });
     const discoveryStarted = performance.now();

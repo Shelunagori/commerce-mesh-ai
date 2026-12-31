@@ -8,8 +8,35 @@ import { type Offer, type Requirements } from "@/lib/domain";
 import { searchLiveOffers } from "@/lib/merchant-search";
 import { optimizeMission } from "@/lib/missions";
 import { z } from "zod";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { checkRateLimit } from "@/lib/rate-limit";
+
+function approvalDigest(
+  mission: typeof s.purchaseMissions.$inferSelect,
+  plan: typeof s.missionPlans.$inferSelect,
+  items: (typeof s.missionItems.$inferSelect)[],
+) {
+  return createHash("sha256").update(JSON.stringify({
+    missionId: mission.id,
+    planId: plan.id,
+    revision: plan.revision,
+    selections: plan.selections,
+    items: items.map(item => ({ id: item.id, position: item.position, requirements: item.requirements })).sort((a, b) => a.position - b.position),
+    requirements: mission.requirements,
+    budgetCents: mission.budgetCents,
+    currency: mission.currency,
+    totalCents: plan.totalCents,
+    expiresAt: plan.expiresAt.toISOString(),
+  })).digest("hex");
+}
+
+function cooldownResponse(seconds: number) {
+  const retryAfterSeconds = Math.max(1, Math.ceil(seconds));
+  return NextResponse.json(
+    { status: "cooldown", retryAfterSeconds, message: `Remote browser capacity will be available in ${retryAfterSeconds} seconds. No purchase was attempted.` },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } },
+  );
+}
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!(await checkRateLimit(req, "mission_action", 20, 40))) return NextResponse.json({ error: "Mission action limit reached" }, { status: 429 });
   const { id } = await params;
@@ -41,7 +68,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         await tx.insert(s.missionAuthorizations).values({ planId: plan.id, approvedTotalCents: plan.totalCents, approvedBudgetCents: mission.budgetCents, currency: mission.currency, expiresAt: plan.expiresAt }).onConflictDoNothing();
         await tx.update(s.missionPlans).set({ status: "approved" }).where(eq(s.missionPlans.id, plan.id));
         await tx.update(s.purchaseMissions).set({ status: "executing" }).where(eq(s.purchaseMissions.id, id));
-        await tx.insert(s.missionEvents).values({ missionId: id, stage: "plan_authorized", details: { planId: plan.id, totalCents: plan.totalCents } });
+        await tx.insert(s.missionEvents).values({ missionId: id, stage: "plan_authorized", details: { planId: plan.id, totalCents: plan.totalCents, approvalDigest: approvalDigest(lockedMission, plan, lockedItems) } });
       });
       return NextResponse.json({ status: "approved" });
     }
@@ -63,7 +90,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const currentItems = await db.select().from(s.missionItems).where(eq(s.missionItems.missionId, id));
       const currentAttempts = await db.select().from(s.missionAttempts).where(eq(s.missionAttempts.missionId, id));
       const pending = currentAttempts.some(x => ["executing", "reconciliation_required"].includes(x.status));
-      const status = currentItems.every(x => x.status === "confirmed") ? "completed" : pending ? "reconciliation_required" : currentItems.some(x => x.status === "confirmed") ? "partially_completed" : "planning";
+      const coolingDown = currentAttempts.some(x => x.status === "cooldown");
+      const status = currentItems.every(x => x.status === "confirmed") ? "completed" : pending ? "reconciliation_required" : coolingDown ? "executing" : currentItems.some(x => x.status === "confirmed") ? "partially_completed" : "planning";
       await db.update(s.purchaseMissions).set({ status }).where(eq(s.purchaseMissions.id, id));
       return NextResponse.json({ status, confirmed, pending });
     }
@@ -109,26 +137,77 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       await db.insert(s.missionEvents).values({ missionId: id, stage: "authorization_expired", details: { planId: plan.id } });
       throw new Error("Plan authorization expired. Replan.");
     }
+    const [approvalEvent] = await db.select().from(s.missionEvents)
+      .where(and(eq(s.missionEvents.missionId, id), eq(s.missionEvents.stage, "plan_authorized")))
+      .orderBy(desc(s.missionEvents.createdAt)).limit(1);
+    const approvedDetails = approvalEvent?.details as { planId?: string; approvalDigest?: string } | null;
+    if (authorization.approvedTotalCents !== plan.totalCents ||
+      authorization.approvedBudgetCents !== mission.budgetCents ||
+      authorization.currency !== mission.currency ||
+      authorization.expiresAt.getTime() !== plan.expiresAt.getTime() ||
+      approvedDetails?.planId !== plan.id ||
+      (approvedDetails.approvalDigest && approvedDetails.approvalDigest !== approvalDigest(mission, plan, items))) {
+      await db.update(s.purchaseMissions).set({ status: items.some(x => x.status === "confirmed") ? "partially_completed" : "planning" }).where(eq(s.purchaseMissions.id, id));
+      await db.insert(s.missionEvents).values({ missionId: id, stage: "authorization_changed", details: { planId: plan.id } });
+      throw new Error("Approved plan changed. Replan and approve the new revision.");
+    }
     const selections = plan.selections as { itemId: string; offer: Offer }[];
     const next = selections.find(x => items.some(item => item.id === x.itemId && item.status !== "confirmed"));
     if (!next) { await db.update(s.purchaseMissions).set({ status: "completed" }).where(eq(s.purchaseMissions.id, id)); return NextResponse.json({ status: "completed" }); }
     const item = items.find(x => x.id === next.itemId)!;
-    const existing = await db.select().from(s.missionAttempts).where(and(eq(s.missionAttempts.planId, plan.id), eq(s.missionAttempts.itemId, item.id)));
-    if (existing.length) return NextResponse.json({ status: existing[0].status, detail: existing[0].detail, message: "Existing attempt retained; reconcile before retry or replan." }, { status: 409 });
-    if (next.offer.protocol === "browser" && !(await checkRateLimit(req, "browser_purchase", 3, 9))) return NextResponse.json({ error: "Browser execution limit reached" }, { status: 429 });
+    const [existing] = await db.select().from(s.missionAttempts).where(and(eq(s.missionAttempts.planId, plan.id), eq(s.missionAttempts.itemId, item.id)));
+    if (existing && existing.status !== "cooldown") {
+      if (existing.status === "confirmed") {
+        const [order] = await db.select().from(s.orders).where(eq(s.orders.sessionId, existing.sessionId!));
+        if (order?.status === "confirmed") {
+          await db.update(s.missionItems).set({ status: "confirmed", sessionId: existing.sessionId }).where(eq(s.missionItems.id, item.id));
+          if (items.every(x => x.id === item.id || x.status === "confirmed")) await db.update(s.purchaseMissions).set({ status: "completed" }).where(eq(s.purchaseMissions.id, id));
+          return NextResponse.json({ status: "confirmed", itemId: item.id });
+        }
+        return NextResponse.json({ status: "reconciliation_required", error: "Confirmed attempt has no confirmed order" }, { status: 409 });
+      }
+      if (existing.status === "executing") return NextResponse.json({ status: "executing", retryAfterSeconds: 2 }, { status: 202 });
+      return NextResponse.json({ status: existing.status, detail: existing.detail, message: "Existing attempt retained; reconcile before retry or replan." }, { status: 409 });
+    }
+    if (!existing && next.offer.protocol === "browser" && !(await checkRateLimit(req, "browser_purchase", 3, 9))) return cooldownResponse(20);
     const started = performance.now();
+    let checkout: typeof s.checkoutSessions.$inferSelect | null = null;
+    if (existing) {
+      if (!existing.sessionId) return NextResponse.json({ status: "reconciliation_required", error: "Cooldown checkout session is missing" }, { status: 409 });
+      [checkout] = await db.select().from(s.checkoutSessions).where(eq(s.checkoutSessions.id, existing.sessionId));
+      if (!checkout || checkout.viewerId !== viewerId) return NextResponse.json({ status: "reconciliation_required", error: "Checkout session not available" }, { status: 409 });
+      const waitSeconds = (checkout.createdAt.getTime() + 20_000 - Date.now()) / 1000;
+      if (waitSeconds > 0) return cooldownResponse(waitSeconds);
+    }
     const [attempt] = await db.transaction(async tx => {
       await tx.execute(sql`select id from purchase_missions where id = ${id} for update`);
       const [current] = await tx.select().from(s.purchaseMissions).where(eq(s.purchaseMissions.id, id));
       if (current.status !== "executing") throw new Error("Mission state changed; reload before execution.");
+      if (existing) return tx.update(s.missionAttempts).set({ status: "executing" })
+        .where(and(eq(s.missionAttempts.id, existing.id), eq(s.missionAttempts.status, "cooldown"))).returning();
       return tx.insert(s.missionAttempts).values({ missionId: id, itemId: item.id, planId: plan.id, status: "executing" }).onConflictDoNothing().returning();
     });
-    if (!attempt) return NextResponse.json({ error: "Execution already started" }, { status: 409 });
+    if (!attempt) return NextResponse.json({ status: "executing", retryAfterSeconds: 2 }, { status: 202 });
+    await db.update(s.missionItems).set({ status: "executing" }).where(eq(s.missionItems.id, item.id));
+    await db.insert(s.missionEvents).values({ missionId: id, itemId: item.id, stage: existing ? "browser_cooldown_elapsed" : "checkout_started", details: { planId: plan.id, protocol: next.offer.protocol } });
     try {
       if (input.injectFailure) throw new Error("Controlled mission-only sandbox merchant failure");
-      const checkout = await createCheckout(next.offer.productId, next.offer.variantId, next.offer.quantity, next.offer.totalCents, undefined, viewerId);
-      await db.update(s.missionAttempts).set({ sessionId: checkout.id }).where(eq(s.missionAttempts.id, attempt.id));
+      if (!checkout) {
+        const created = await createCheckout(next.offer.productId, next.offer.variantId, next.offer.quantity, next.offer.totalCents, undefined, viewerId);
+        [checkout] = await db.select().from(s.checkoutSessions).where(eq(s.checkoutSessions.id, created.id));
+        if (!checkout) throw new Error("Checkout session was not persisted");
+        await db.update(s.missionAttempts).set({ sessionId: checkout.id }).where(eq(s.missionAttempts.id, attempt.id));
+      }
       if (checkout.totalCents !== next.offer.totalCents || checkout.protocol !== next.offer.protocol) throw new Error("Quote price or route changed; fresh approval required.");
+      if (checkout.protocol === "browser" && checkout.executionMode === "remote_browser_verified") {
+        const waitSeconds = (checkout.createdAt.getTime() + 20_000 - Date.now()) / 1000;
+        if (waitSeconds > 0) {
+          await db.update(s.missionAttempts).set({ status: "cooldown", detail: "Remote browser capacity cooldown" }).where(eq(s.missionAttempts.id, attempt.id));
+          await db.update(s.missionItems).set({ status: "cooldown", sessionId: checkout.id }).where(eq(s.missionItems.id, item.id));
+          await db.insert(s.missionEvents).values({ missionId: id, itemId: item.id, stage: "browser_cooldown", details: { retryAfterSeconds: Math.ceil(waitSeconds), sessionId: checkout.id } });
+          return cooldownResponse(waitSeconds);
+        }
+      }
       const result = await approveCheckout(checkout.id, checkout.accessToken, checkout.totalCents, attempt.id);
       const status = result.status === "confirmed" ? "confirmed" : "reconciliation_required";
       await db.update(s.missionAttempts).set({ status, durationMs: Math.round(performance.now() - started) }).where(eq(s.missionAttempts.id, attempt.id));
