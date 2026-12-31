@@ -26,6 +26,18 @@ export async function POST(
       (!process.env.DEMO_ADMIN_TOKEN || req.headers.get("x-demo-admin-token") !== process.env.DEMO_ADMIN_TOKEN))
       return NextResponse.json({ error: "Failure simulation requires demo administrator authorization" }, { status: 403 });
     const session = await getSession(id, token);
+    // Browser Run Free permits one new browser instance every 20 seconds.
+    // Quote verification and approval run in separate serverless requests, so
+    // the quote's browser cannot safely be kept as an in-memory session here.
+    if (session.protocol === "browser" && session.executionMode === "remote_browser_verified" &&
+      !input.browserProof && session.status === "pending_approval") {
+      const waitSeconds = Math.ceil((session.createdAt.getTime() + 20_000 - Date.now()) / 1000);
+      if (waitSeconds > 0)
+        return NextResponse.json(
+          { error: `Remote browser capacity: approve this quote in ${waitSeconds} seconds. No purchase was attempted.`, retryAfterSeconds: waitSeconds },
+          { status: 429, headers: { "Retry-After": String(waitSeconds) } },
+        );
+    }
     if (session.protocol === "browser" && !input.browserProof && session.status === "pending_approval" && !(await checkRateLimit(req, "browser_purchase", 3, 9)))
       return NextResponse.json({ error: "Browser execution limit reached. Please try later." }, { status: 429 });
     return NextResponse.json(

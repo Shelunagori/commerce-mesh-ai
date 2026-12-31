@@ -58,9 +58,11 @@ export default function Storefront({
     const context = (
       document as Document & {
         modelContext?: {
-          registerTool: (tool: Tool) => Promise<unknown>;
-          unregisterTool?: (name: string) => void;
+          registerTool: (tool: Tool, options: { signal: AbortSignal }) => Promise<unknown>;
+          getTools?: () => Promise<{ name: string }[]>;
           waitForToolsUntil?: (promise: Promise<unknown>) => void;
+          addEventListener?: (type: string, listener: EventListener) => void;
+          removeEventListener?: (type: string, listener: EventListener) => void;
         };
       }
     ).modelContext;
@@ -70,8 +72,24 @@ export default function Storefront({
       );
       return;
     }
-    let active = true;
-    const registered: string[] = [];
+    const controller = new AbortController();
+    const names = ["fieldwork_search_products", "fieldwork_check_inventory", "fieldwork_add_to_cart", "fieldwork_create_checkout"];
+    const refreshStatus = async () => {
+      if (!context.getTools) return;
+      try {
+        const available = new Set((await context.getTools()).map((tool) => tool.name));
+        if (!controller.signal.aborted)
+          setWebMcpStatus(names.every((name) => available.has(name))
+            ? "Native WebMCP tools registered"
+            : "Native registration incomplete · HTTP compatibility");
+      } catch (error) {
+        console.error("WebMCP tool discovery failed", error);
+        if (!controller.signal.aborted)
+          setWebMcpStatus("Native registry unavailable · HTTP compatibility");
+      }
+    };
+    const onToolChange: EventListener = () => { void refreshStatus(); };
+    context.addEventListener?.("toolchange", onToolChange);
     const register = async () => {
       const tools: Tool[] = [
         {
@@ -121,7 +139,7 @@ export default function Storefront({
             required: ["variantId"],
           },
           annotations: { readOnlyHint: false },
-          execute: async ({ variantId }) => {
+          execute: async ({ variantId }, options) => {
             const product = products.find((p) =>
               p.variants.some((v) => v.id === variantId),
             );
@@ -129,6 +147,7 @@ export default function Storefront({
             const response = await fetch("/api/checkout", {
               method: "POST",
               headers: { "content-type": "application/json" },
+              signal: options?.signal,
               body: JSON.stringify({
                 productId: product.id,
                 variantId,
@@ -161,20 +180,23 @@ export default function Storefront({
         },
       ];
       for (const tool of tools) {
-        await context.registerTool(tool);
-        registered.push(tool.name);
-        if (!active) context.unregisterTool?.(tool.name);
+        if (controller.signal.aborted) break;
+        await context.registerTool(tool, { signal: controller.signal });
       }
-      if (active) setWebMcpStatus("Native WebMCP tools registered");
+      await refreshStatus();
     };
-    const registration = register().catch(() => {
-      if (active)
-        setWebMcpStatus("Native registration failed · HTTP compatibility");
+    const registration = register().catch(async (error) => {
+      console.error("WebMCP tool registration failed", error);
+      if (!controller.signal.aborted) {
+        await refreshStatus();
+        if (!context.getTools)
+          setWebMcpStatus("Native registration failed · HTTP compatibility");
+      }
     });
     context.waitForToolsUntil?.(registration);
     return () => {
-      active = false;
-      for (const name of registered) context.unregisterTool?.(name);
+      controller.abort();
+      context.removeEventListener?.("toolchange", onToolChange);
     };
   }, [merchant.id, products]);
   function add(product: Product) {

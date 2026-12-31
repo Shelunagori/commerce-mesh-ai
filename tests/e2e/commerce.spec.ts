@@ -356,13 +356,12 @@ test("WebMCP registration callbacks work in a controlled API shim", async ({
         registerTool: async (tool: {
           name: string;
           execute: (input: Record<string, unknown>) => Promise<unknown>;
-        }) => {
+        }, options: { signal: AbortSignal }) => {
+          if (tools.has(tool.name)) throw new Error(`Duplicate tool: ${tool.name}`);
           tools.set(tool.name, tool);
+          options.signal.addEventListener("abort", () => tools.delete(tool.name), { once: true });
         },
-        unregisterTool: (name: string) => {
-          tools.delete(name);
-        },
-        getTools: () => [...tools.keys()],
+        getTools: async () => [...tools.keys()].map((name) => ({ name })),
         executeTool: (name: string, input: Record<string, unknown>) =>
           tools.get(name)?.execute(input),
       },
@@ -374,7 +373,7 @@ test("WebMCP registration callbacks work in a controlled API shim", async ({
     const context = (
       document as Document & {
         modelContext: {
-          getTools: () => string[];
+          getTools: () => Promise<{ name: string }[]>;
           executeTool: (
             name: string,
             input: Record<string, unknown>,
@@ -383,7 +382,7 @@ test("WebMCP registration callbacks work in a controlled API shim", async ({
       }
     ).modelContext;
     return {
-      names: context.getTools(),
+      names: (await context.getTools()).map((tool) => tool.name),
       stock: await context.executeTool("fieldwork_check_inventory", {
         variantId: "p1-b-os",
       }),
@@ -398,6 +397,15 @@ test("WebMCP registration callbacks work in a controlled API shim", async ({
     ]),
   );
   expect(result.stock.quantity).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "Open shopping workspace" }).click();
+  await page.waitForURL("**/workspace");
+  await expect.poll(() => page.evaluate(async () =>
+    (await (document as Document & { modelContext: { getTools: () => Promise<{ name: string }[]> } }).modelContext.getTools()).length,
+  )).toBe(0);
+  await page.goBack();
+  await expect(page.getByText("Native WebMCP tools registered")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Native WebMCP tools registered")).toBeVisible();
 });
 
 test("all application screens render at desktop and mobile widths", async ({
