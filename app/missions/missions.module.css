@@ -21,6 +21,11 @@
 .requestSummary { background: color-mix(in srgb, var(--accent-soft) 48%, var(--surface)); border-radius: 11px; padding: 17px 20px; margin-bottom: 19px; align-items: center; }
 .requestSummary p { margin: 5px 0 0; line-height: 1.5; }
 .requestSummary button { flex: none; }
+.summaryActions, .budgetActions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.requestSummary > div:first-child { flex: 1; min-width: 0; }
+.summaryActions { flex-wrap: nowrap; }
+.editHint { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.budgetActions { margin-top: 13px; }
 .alert { padding: 13px 17px; margin: 15px 0; border-radius: 8px; background: color-mix(in srgb, #d64731 12%, var(--surface)); color: var(--ink); border-left: 3px solid #d64731; }
 .missionArea { display: grid; gap: 22px; scroll-margin-top: 18px; }
 .missionCard { padding: clamp(20px, 3vw, 34px); }
@@ -46,6 +51,7 @@
 .negative { color: #b44332; }
 .budgetTrack, .executionTrack { height: 8px; margin: 24px 0; background: color-mix(in srgb, var(--line) 70%, var(--surface)); border-radius: 99px; overflow: hidden; }
 .budgetTrack span, .executionTrack span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
+.budgetTrack.overBudget span { background: #d64731; }
 .planIntro { align-items: end; margin: 28px 0 8px; }
 .planIntro h3, .executionTop h3, .emptyPlan h3 { margin: 0; font-size: 20px; letter-spacing: -.035em; }
 .planIntro p { max-width: 760px; margin: 6px 0 0; color: var(--muted); line-height: 1.5; }
@@ -121,6 +127,9 @@
   .page { padding-top: 25px; }
   .sectionTitle, .missionHeading, .requestSummary, .executionNote { align-items: start; }
   .requestSummary { flex-direction: column; }
+  .summaryActions, .budgetActions { width: 100%; }
+  .summaryActions { flex-wrap: wrap; }
+  .summaryActions button, .budgetActions button { flex: 1 1 150px; justify-content: center; }
   .scenarios { grid-template-columns: 1fr; }
   .createActions button { width: 100%; margin-left: 0; }
   .budgetGrid, .spendGrid { gap: 8px; }
@@ -157,6 +166,7 @@
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .budgetTrack span, .executionTrack span { transition: none; } }
 :global(:root[data-theme="dark"]) .scenario:hover { background: color-mix(in srgb, var(--accent) 13%, var(--surface)); }
 :global(:root[data-theme="dark"]) .positive, :global(:root[data-theme="dark"]) .validation, :global(:root[data-theme="dark"]) .outcome { color: #79dba2; }
+:global(:root[data-theme="dark"]) .validation.invalid { color: #f0a397; }
 :global(:root[data-theme="dark"]) .statusPill.completed, :global(:root[data-theme="dark"]) .itemPill.confirmed { color: #8ce4b0; }
 :global(:root[data-theme="dark"]) .statusPill.awaiting_approval, :global(:root[data-theme="dark"]) .statusPill.partially_completed { color: #f3bd79; }
 :global(:root[data-theme="dark"]) .statusPill.reconciliation_required, :global(:root[data-theme="dark"]) .itemPill.reconciliation_required { color: #f0a397; }

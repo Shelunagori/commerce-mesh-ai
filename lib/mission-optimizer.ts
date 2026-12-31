@@ -25,6 +25,6 @@ export function optimizeMission(items: { id: string; requirements: Requirements 
   };
   walk(0, [], {}, 0, 0, 0);
   const result = best as { selections: MissionSelection[]; totalCents: number; deliveryDays: number; score: number } | null;
-  return { feasible: !!result && (!budgetCents || result.totalCents <= budgetCents), plan: result,
-    explanation: !result ? "No complete plan meets the item, inventory, route, and delivery constraints." : budgetCents && result.totalCents > budgetCents ? `Lowest complete plan exceeds budget by $${((result.totalCents - budgetCents) / 100).toFixed(2)}. Approval requires a revised budget.` : `Selected ${strategy} strategy across ${items.length} catalog-backed items; all hard constraints passed.` };
+  return { feasible: !!result && (budgetCents == null || result.totalCents <= budgetCents), plan: result,
+    explanation: !result ? "No complete plan meets the item, inventory, route, and delivery constraints." : budgetCents != null && result.totalCents > budgetCents ? `Selected plan exceeds budget by $${((result.totalCents - budgetCents) / 100).toFixed(2)}. Edit requirements or raise the budget before approval.` : `Selected ${strategy} strategy across ${items.length} catalog-backed items; all hard constraints passed.` };
 }

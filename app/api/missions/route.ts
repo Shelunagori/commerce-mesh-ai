@@ -27,10 +27,11 @@ export async function POST(req: NextRequest) {
     await db.insert(s.missionEvents).values({ missionId: mission.id, stage: "merchant_discovery", durationMs: Math.round(performance.now() - discoveryStarted), details: found.executions });
     const optimizationStarted = performance.now();
     const optimized = optimizeMission(items.map(x => ({ id: x.id, requirements: x.requirements as typeof extracted.items[number] })), found.candidates, extracted.budgetCents, strategy);
+    const cheapest = strategy === "cost" ? optimized : optimizeMission(items.map(x => ({ id: x.id, requirements: x.requirements as typeof extracted.items[number] })), found.candidates, undefined, "cost");
     const optimizationMs = Math.round(performance.now() - optimizationStarted);
-    await db.insert(s.missionEvents).values({ missionId: mission.id, stage: "plan_optimized", durationMs: optimizationMs, details: { explanation: optimized.explanation } });
     let plan = null;
     if (optimized.plan) [plan] = await db.insert(s.missionPlans).values({ missionId: mission.id, revision: 1, selections: optimized.plan.selections, totalCents: optimized.plan.totalCents, expiresAt: new Date(Date.now() + 15 * 60_000) }).returning();
+    await db.insert(s.missionEvents).values({ missionId: mission.id, stage: "plan_optimized", durationMs: optimizationMs, details: { planId: plan?.id, explanation: optimized.explanation, minimumBudgetCents: cheapest.plan?.totalCents ?? null } });
     await db.update(s.purchaseMissions).set({ status: optimized.feasible ? "awaiting_approval" : "planning" }).where(eq(s.purchaseMissions.id, mission.id));
     return withViewerCookie(NextResponse.json({ missionId: mission.id, requirements: extracted, items, plan, feasible: optimized.feasible, explanation: optimized.explanation, candidates: found.candidates, durationMs: Math.round(performance.now() - started) }), req, viewerId);
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Mission planning failed" }, { status: 400 }); }

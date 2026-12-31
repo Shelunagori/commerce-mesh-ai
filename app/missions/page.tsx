@@ -51,6 +51,7 @@ function Requirement({ item }: { item: Item }) {
 export default function MissionsPage() {
   const [query, setQuery] = useState(scenarios[0].query);
   const [strategy, setStrategy] = useState<"cost" | "fastest" | "match">("cost");
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -149,13 +150,13 @@ export default function MissionsPage() {
         }
         if (response.status === 202 && result.status === "executing") {
           let moved = false;
+          const confirmedBefore = current.items.filter(item => item.status === "confirmed").length;
           for (let poll = 0; poll < 45 && !cancelled; poll++) {
             await wait(2000);
             if (cancelled) break;
             const updated = await loadMission(id).catch(() => null);
-            if (!updated || updated.mission.status !== "executing") { moved = true; break; }
-            const attempt = updated.attempts.find(a => a.planId === updated.plans[0]?.id && a.status === "executing");
-            if (!attempt) { moved = true; break; }
+            if (!updated) continue;
+            if (updated.mission.status !== "executing" || updated.items.filter(item => item.status === "confirmed").length > confirmedBefore) { moved = true; break; }
           }
           if (moved && !cancelled) continue;
           setDriverNote("The checkout has not reported a final outcome. Check its existing order before any retry.");
@@ -189,19 +190,24 @@ export default function MissionsPage() {
     finally { busyRef.current = false; setBusy(""); }
   }
 
-  async function act(action: "approve" | "replan" | "reconcile") {
+  async function act(action: "approve" | "replan" | "reconcile", revision?: { query?: string; strategy?: typeof strategy }) {
     if (!detail || busyRef.current) return;
     busyRef.current = true;
     setBusy(action); setError("");
     try {
       const response = await fetch(`/api/missions/${detail.mission.id}/action`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, planId: detail.plans[0]?.id }),
+        body: JSON.stringify({ action, planId: detail.plans[0]?.id, ...revision }),
       });
       const value = await response.json();
       if (!response.ok) throw new Error(value.error || value.detail || "Mission action failed");
       if (value.explanation) setExplanation(value.explanation);
       await loadMission(detail.mission.id);
+      if (action === "replan") {
+        setEditing(false);
+        if (revision?.query) setHistory(previous => previous.map(mission => mission.id === detail.mission.id ? { ...mission, query: revision.query! } : mission));
+        requestAnimationFrame(() => planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      }
       if (action === "approve") requestAnimationFrame(() => planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Mission action failed");
@@ -210,17 +216,35 @@ export default function MissionsPage() {
   }
 
   function selectMission(id: string) {
-    setError(""); setExplanation(""); setDriverNote("");
+    setError(""); setExplanation(""); setDriverNote(""); setEditing(false);
     localStorage.setItem(storageKey, id);
     selectedIdRef.current = id;
     void loadMission(id).then(() => requestAnimationFrame(() => planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))).catch(cause => setError(cause.message));
   }
 
-  const plan = detail?.plans[0];
+  function beginEdit() {
+    if (!detail) return;
+    setQuery(detail.mission.query);
+    setStrategy(detail.mission.requirements.strategy || "cost");
+    setEditing(true);
+    setError("");
+  }
+
+  function withBudget(objective: string, cents: number) {
+    const amount = formatMoney(cents);
+    return /(?:budget\s*(?:is|of)?|under|below|maximum)\s*\$\s*\d+(?:\.\d{1,2})?/i.test(objective)
+      ? objective.replace(/((?:budget\s*(?:is|of)?|under|below|maximum)\s*)\$\s*\d+(?:\.\d{1,2})?/i, (_, prefix: string) => `${prefix}${amount}`)
+      : `${objective.trim()} My budget is ${amount}.`;
+  }
+
+  const plan = detail?.plans[0]?.status === "superseded" && detail.events.at(-1)?.stage === "replan_unavailable" ? undefined : detail?.plans[0];
   const budget = detail?.mission.budgetCents;
   const currentConfirmed = detail?.attempts.filter(attempt => attempt.planId === plan?.id && attempt.status === "confirmed").reduce((total, attempt) => total + (plan?.selections.find(selection => selection.itemId === attempt.itemId)?.offer.totalCents || 0), 0) || 0;
   const priorSpend = (detail?.confirmedCents || 0) - currentConfirmed;
   const projectedRemaining = budget == null || !plan ? null : budget - priorSpend - plan.totalCents;
+  const planEvent = detail?.events.toReversed().find(event => ["plan_optimized", "replanned"].includes(event.stage) && (event.details as { planId?: string } | null)?.planId === plan?.id);
+  const minimumBudget = (planEvent?.details as { minimumBudgetCents?: number } | null)?.minimumBudgetCents ?? (plan ? priorSpend + plan.totalCents : null);
+  const canEdit = !!detail && ["planning", "awaiting_approval", "partially_completed"].includes(detail.mission.status) && !detail.attempts.some(attempt => ["executing", "cooldown", "reconciliation_required"].includes(attempt.status));
   const authorizedOutstanding = detail && plan && ["executing", "reconciliation_required"].includes(detail.mission.status)
     ? plan.selections.filter(selection => detail.items.find(item => item.id === selection.itemId)?.status !== "confirmed").reduce((total, selection) => total + selection.offer.totalCents, 0) : 0;
   const approvedPlan = detail?.events.some(event => event.stage === "plan_authorized" && (event.details as { planId?: string } | null)?.planId === plan?.id);
@@ -244,7 +268,7 @@ export default function MissionsPage() {
       <textarea id="mission-query" className={styles.editor} value={query} onChange={event => setQuery(event.target.value)} rows={4} />
       <div className={styles.scenarios} aria-label="Example missions">{scenarios.map(scenario => <button type="button" key={scenario.title} className={styles.scenario} onClick={() => setQuery(scenario.query)}><strong>{scenario.title}</strong><span>{scenario.description}</span><ArrowRight size={16} aria-hidden="true" /></button>)}</div>
       <div className={styles.createActions}><label htmlFor="mission-strategy">Optimize for</label><select id="mission-strategy" value={strategy} onChange={event => setStrategy(event.target.value as typeof strategy)}>{Object.entries(strategyNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button type="button" className="btn primary" disabled={!!busy || query.trim().length < 12} onClick={create}>{busy === "planning" ? <LoaderCircle className={styles.spin} /> : <ArrowRight />} {busy === "planning" ? "Planning mission…" : "Build purchasing plan"}</button></div>
-    </section> : <section className={styles.requestSummary} aria-label="Current request"><div><span className="eyebrow">Buyer objective</span><p>{detail.mission.query}</p></div><button type="button" className="btn" onClick={() => { localStorage.removeItem(storageKey); selectedIdRef.current = null; setDetail(null); setError(""); setDriverNote(""); }}>New mission</button></section>}
+    </section> : editing ? <section className={styles.creation} aria-label="Edit mission"><div className={styles.sectionTitle}><div><span className="eyebrow">Mission {detail.mission.id.slice(0, 8)}</span><h2>Edit mission</h2></div></div><p className={styles.editHint}>Keep the same items and update their preferences, delivery constraints or shared budget. Confirmed items cannot change. Saving creates a new plan revision and requires fresh approval.</p><label className={styles.fieldLabel} htmlFor="mission-edit-query">Buyer objective and constraints</label><textarea id="mission-edit-query" className={styles.editor} value={query} onChange={event => setQuery(event.target.value)} rows={4} /><div className={styles.createActions}><label htmlFor="mission-edit-strategy">Optimize for</label><select id="mission-edit-strategy" value={strategy} onChange={event => setStrategy(event.target.value as typeof strategy)}>{Object.entries(strategyNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button type="button" className="btn" onClick={() => setEditing(false)} disabled={!!busy}>Cancel</button><button type="button" className="btn primary" onClick={() => act("replan", { query, strategy })} disabled={!!busy || query.trim().length < 12}>{busy === "replan" ? <LoaderCircle className={styles.spin} /> : <RotateCw />} {busy === "replan" ? "Re-optimizing mission…" : "Save and re-optimize"}</button></div></section> : <section className={styles.requestSummary} aria-label="Current request"><div><span className="eyebrow">Buyer objective</span><p>{detail.mission.query}</p></div><div className={styles.summaryActions}>{canEdit && <button type="button" className="btn" onClick={beginEdit}>Edit mission</button>}<button type="button" className="btn" onClick={() => { localStorage.removeItem(storageKey); selectedIdRef.current = null; setDetail(null); setError(""); setDriverNote(""); setEditing(false); }}>New mission</button></div></section>}
 
     {error && <div className={styles.alert} role="alert">{error}</div>}
     {detail && <div ref={planRef} className={styles.missionArea}>
@@ -255,14 +279,15 @@ export default function MissionsPage() {
         {isReview ? <div className={styles.review}>
           {plan ? <>
             <div className={styles.budgetGrid}><div><span>Global budget</span><strong>{budget == null ? "No cap" : formatMoney(budget)}</strong></div><div><span>{plan.revision > 1 ? "Revised plan" : "Optimized total"}</span><strong>{formatMoney(plan.totalCents)}</strong></div><div><span>Projected remaining</span><strong className={projectedRemaining != null && projectedRemaining < 0 ? styles.negative : styles.positive}>{projectedRemaining == null ? "—" : formatMoney(projectedRemaining)}</strong></div></div>
-            {budget != null && <div className={styles.budgetTrack} role="meter" aria-label="Projected budget usage" aria-valuemin={0} aria-valuemax={budget} aria-valuenow={Math.min(budget, priorSpend + plan.totalCents)}><span style={{ width: `${Math.min(100, (priorSpend + plan.totalCents) / budget * 100)}%` }} /></div>}
+            {budget != null && <div className={`${styles.budgetTrack} ${projectedRemaining != null && projectedRemaining < 0 ? styles.overBudget : ""}`} role="meter" aria-label="Projected budget usage" aria-valuemin={0} aria-valuemax={budget} aria-valuenow={Math.min(budget, priorSpend + plan.totalCents)} aria-valuetext={`${formatMoney(priorSpend + plan.totalCents)} planned against ${formatMoney(budget)}`}><span style={{ width: `${Math.min(100, (priorSpend + plan.totalCents) / budget * 100)}%` }} /></div>}
             {detail.mission.status === "awaiting_approval" && (budget == null || projectedRemaining! >= 0) && <div className={styles.approvalBar}><button type="button" className={styles.approvalButton} onClick={() => act("approve")} disabled={!!busy}>{busy === "approve" ? <LoaderCircle className={styles.spin} /> : <ShieldCheck size={19} />} {busy === "approve" ? "Authorizing exact plan…" : `Approve & execute mission — ${formatMoney(plan.totalCents)}`}</button><span>One exact-plan authorization · Sandbox purchases only</span></div>}
             <div className={styles.planIntro}><div><h3>Optimized purchasing plan</h3><p>{strategyLabel} · {explanation || (detail.events.find(event => event.stage === "plan_optimized")?.details as { explanation?: string } | null)?.explanation || "Catalog-backed offers selected under the stated constraints."}</p></div><span>{plan.selections.length} selected</span></div>
             <div className={styles.offerList}>{plan.selections.map(selection => { const item = detail.items.find(candidate => candidate.id === selection.itemId); const offer = selection.offer; return <div key={selection.itemId} className={styles.offerRow}><Image src={offer.image} alt="" width={76} height={76} loading="eager" className={styles.productImage} /><div className={styles.offerInfo}><strong>{offer.productName}</strong><p>{offer.merchantName} · {offer.deliveryDays} {offer.deliveryDays === 1 ? "day" : "days"} · <span className={styles.route}>{offer.protocol === "webmcp" ? "WebMCP HTTP" : offer.protocol.toUpperCase()}</span></p><p className={styles.requirement}>Requested: {item && <Requirement item={item} />}</p><p className={styles.priceBreakdown}>{offer.quantity} × {formatMoney(offer.unitPriceCents)} + {formatMoney(offer.shippingCents)} shipping</p></div><strong className={styles.offerTotal}>{formatMoney(offer.totalCents)}</strong></div>; })}</div>
             <div className={styles.planTotal}><span>Total including shipping</span><strong>{formatMoney(plan.totalCents)}</strong></div>
             {priorSpend > 0 && <p className={styles.priorSpend}>{formatMoney(priorSpend)} from earlier confirmed orders remains preserved. The revised total covers unfinished items only.</p>}
-            <div className={`${styles.validation} ${projectedRemaining != null && projectedRemaining < 0 ? styles.invalid : ""}`}><Check size={18} aria-hidden="true" />{projectedRemaining != null && projectedRemaining < 0 ? `Lowest complete plan exceeds the budget by ${formatMoney(-projectedRemaining)}. Change the request to continue.` : "Selected catalog offers meet the stated item, inventory snapshot, delivery and budget constraints. Quotes are checked again before purchase."}</div>
-          </> : <div className={styles.emptyPlan}><h3>No complete purchasing plan</h3><p>{explanation || "No catalog-backed combination meets the requested constraints."}</p><button type="button" className="btn" onClick={() => setDetail(null)}>Revise request</button></div>}
+            <div className={`${styles.validation} ${projectedRemaining != null && projectedRemaining < 0 ? styles.invalid : ""}`}><Check size={18} aria-hidden="true" />{projectedRemaining != null && projectedRemaining < 0 ? `This plan is ${formatMoney(-projectedRemaining)} over the shared budget. ${priorSpend > 0 ? `${formatMoney(priorSpend)} is already confirmed. ` : ""}The lowest-cost complete plan needs a total budget of ${formatMoney(minimumBudget ?? priorSpend + plan.totalCents)}. Edit requirements or raise the budget before approval.` : "Selected catalog offers meet the stated item, inventory snapshot, delivery and budget constraints. Quotes are checked again before purchase."}</div>
+            {projectedRemaining != null && projectedRemaining < 0 && canEdit && <div className={styles.budgetActions}><button type="button" className="btn" onClick={beginEdit} disabled={!!busy}>Edit requirements</button>{minimumBudget != null && <button type="button" className="btn primary" onClick={() => { const revisedQuery = withBudget(detail.mission.query, minimumBudget); setQuery(revisedQuery); setStrategy("cost"); void act("replan", { query: revisedQuery, strategy: "cost" }); }} disabled={!!busy}>{busy === "replan" ? <LoaderCircle className={styles.spin} /> : <RotateCw />} {busy === "replan" ? "Re-optimizing mission…" : `Use ${formatMoney(minimumBudget)} budget${detail.mission.requirements.strategy !== "cost" ? " · lowest cost" : ""}`}</button>}</div>}
+          </> : <div className={styles.emptyPlan}><h3>No complete purchasing plan</h3><p>{explanation || "No catalog-backed combination meets the requested constraints."}</p>{canEdit && <button type="button" className="btn" onClick={beginEdit}>Edit mission</button>}</div>}
         </div> : <div className={styles.execution}>
           <div className={styles.executionTop}><div><span className="eyebrow">Recorded progress</span><h3>{detail.mission.status === "completed" ? "All requested orders confirmed" : `${completedCount} of ${detail.items.length} orders confirmed`}</h3><p>{selectedItem ? `${selectedItem.status === "cooldown" ? "Waiting to resume" : "Executing"}: ${plan?.selections.find(selection => selection.itemId === selectedItem.id)?.offer.productName || selectedItem.requirements.category}` : detail.mission.status === "completed" ? "The mission has reached its recorded final outcome." : detail.mission.status === "reconciliation_required" ? "A checkout outcome needs reconciliation before further purchases." : detail.mission.status === "partially_completed" ? "Confirmed orders are preserved. Review the unfinished item before replanning." : "Continuing approved items from persisted state."}</p></div><div className={styles.progressCount}>{completedCount}/{detail.items.length}</div></div>
           <div className={styles.executionTrack} role="progressbar" aria-label="Confirmed orders" aria-valuenow={completedCount} aria-valuemin={0} aria-valuemax={detail.items.length}><span style={{ width: `${detail.items.length ? completedCount / detail.items.length * 100 : 0}%` }} /></div>
@@ -271,7 +296,7 @@ export default function MissionsPage() {
           <div className={styles.executionItems}>{detail.items.map(item => { const selection = plan?.selections.find(candidate => candidate.itemId === item.id) || detail.plans.flatMap(revision => revision.selections).find(candidate => candidate.itemId === item.id); const offer = selection?.offer; const attempt = detail.attempts.find(candidate => candidate.itemId === item.id && candidate.planId === plan?.id) || detail.attempts.find(candidate => candidate.itemId === item.id); const order = detail.events.find(event => event.itemId === item.id && (event.stage === "order_confirmed" || event.stage === "order_reconciled")); const orderId = (order ? eventInfo(order)?.order?.order?.id : undefined) || (order?.details as { orderId?: string } | null)?.orderId; return <div key={item.id} className={styles.executionRow}><span className={`${styles.itemIcon} ${styles[item.status] || ""}`}>{item.status === "confirmed" ? <Check size={16} /> : ["executing", "cooldown"].includes(item.status) ? <LoaderCircle size={17} className={styles.spin} /> : <span>·</span>}</span><div><strong>{offer?.productName || item.requirements.category}</strong><p>{offer?.merchantName || "Catalog offer"} · {offer?.protocol === "webmcp" ? "WebMCP HTTP" : offer?.protocol?.toUpperCase() || "Route pending"}</p>{orderId && <small>Order {orderId.slice(0, 8)} · <Link href="/transactions">View transactions</Link></small>}{attempt?.detail && ["failed", "reconciliation_required"].includes(attempt.status) && <small className={styles.errorText}>{attempt.detail}</small>}</div><span className={`${styles.itemPill} ${styles[item.status] || ""}`}>{titleCase(item.status)}</span></div>; })}</div>
           <div className={styles.spendGrid}><div><span>Confirmed spend</span><strong>{formatMoney(detail.confirmedCents)}</strong></div><div><span>Authorized outstanding</span><strong>{formatMoney(authorizedOutstanding)}</strong></div><div><span>Unallocated budget</span><strong>{budget == null ? "—" : formatMoney(budget - detail.confirmedCents - authorizedOutstanding)}</strong></div></div>
           {detail.mission.status === "executing" && <div className={styles.executionNote}><p>{driver === "running" ? "Approved items continue automatically while this page is open. Closing the tab pauses client-driven steps; completed orders remain saved." : "Execution is paused in this tab. Confirmed orders remain saved."}</p>{driver === "paused" && <button type="button" className="btn primary" onClick={() => { setDriver("idle"); setRunVersion(version => version + 1); }}><RotateCw /> Resume approved mission</button>}</div>}
-          {detail.mission.status === "partially_completed" && <div className={styles.recovery}><strong>Recovery decision required</strong><p>Confirmed orders remain in place. Replanning searches unfinished items only and requires approval of the new revision.</p><button type="button" className="btn primary" onClick={() => act("replan")} disabled={!!busy}>{busy === "replan" ? "Searching alternatives…" : "Replan unfinished items"}</button></div>}
+          {detail.mission.status === "partially_completed" && <div className={styles.recovery}><strong>Recovery decision required</strong><p>Confirmed orders remain in place. Replanning searches unfinished items only and requires approval of the new revision.</p><div className={styles.budgetActions}><button type="button" className="btn" onClick={beginEdit} disabled={!!busy}>Edit mission</button><button type="button" className="btn primary" onClick={() => act("replan")} disabled={!!busy}>{busy === "replan" ? <LoaderCircle className={styles.spin} /> : <RotateCw />} {busy === "replan" ? "Searching alternatives…" : "Replan unfinished items"}</button></div></div>}
           {detail.mission.status === "reconciliation_required" && <div className={styles.recovery}><strong>Payment outcome unresolved</strong><p>No item will be retried until its existing checkout is reconciled. A confirmed order is preserved if found.</p><button type="button" className="btn" onClick={() => act("reconcile")} disabled={!!busy}>{busy === "reconcile" ? "Checking existing order…" : "Check existing order outcome"}</button></div>}
           {detail.mission.status === "completed" && <div className={styles.outcome}><Check size={19} /><div><strong>Mission completed</strong><p>{completedCount} confirmed sandbox {completedCount === 1 ? "order" : "orders"} · {formatMoney(detail.confirmedCents)} spent{detail.remainingCents != null ? ` · ${formatMoney(detail.remainingCents)} remaining` : ""}</p></div></div>}
         </div>}

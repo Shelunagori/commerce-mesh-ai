@@ -44,11 +44,57 @@ test("mobile mission shows infeasible budget without approval", async ({ page })
   await page.goto("/missions");
   await page.getByRole("button", { name: /Budget constraint challenge/ }).click();
   await page.getByRole("button", { name: "Build purchasing plan" }).click();
-  await expect(page.getByText(/exceeds the budget/)).toBeVisible();
+  await expect(page.getByText(/over the shared budget/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Approve & execute mission/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit requirements" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Use \$186.00 budget/ })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Purchase Missions" })).toBeInViewport();
   await capture(page, "test-results/mission-infeasible-mobile.png");
+  await page.getByRole("button", { name: "Edit requirements" }).click();
+  await expect(page.getByRole("region", { name: "Edit mission" })).toBeVisible();
+  await capture(page, "test-results/mission-edit-mobile.png");
+});
+
+test("over-budget mission can be edited and approved within the same mission ID", async ({ page }) => {
+  await page.goto("/missions");
+  await page.getByRole("button", { name: /Budget constraint challenge/ }).click();
+  await page.getByRole("button", { name: "Build purchasing plan" }).click();
+  await expect(page.getByText(/over the shared budget/)).toBeVisible();
+  const id = await missionId(page);
+  await page.getByRole("button", { name: "Edit requirements" }).click();
+  await expect(page.getByRole("region", { name: "Edit mission" })).toBeVisible();
+  await expect(page.getByLabel("Buyer objective and constraints")).toHaveValue(/budget is \$100/);
+  await page.getByLabel("Buyer objective and constraints").fill(twoMerchant);
+  await page.getByRole("button", { name: "Save and re-optimize" }).click();
+  await expect(page.getByText("Revision 2", { exact: false }).first()).toBeVisible();
+  const detail = await (await page.request.get(`/api/missions/${id}`)).json();
+  expect(detail.mission.id).toBe(id);
+  expect(detail.mission.budgetCents).toBe(25000);
+  expect(detail.plans.map((plan: { revision: number }) => plan.revision)).toEqual([2, 1]);
+  expect(detail.events.some((event: { stage: string }) => event.stage === "replanned")).toBe(true);
+  await expect(page.getByRole("button", { name: /Approve & execute mission/ })).toBeVisible();
+  await capture(page, "test-results/mission-edited-plan-desktop.png");
+  await page.getByRole("button", { name: /Approve & execute mission/ }).click();
+  await expect(page.getByText("Mission completed")).toBeVisible({ timeout: 25000 });
+  await expect(page.getByRole("button", { name: "Edit mission" })).toHaveCount(0);
+});
+
+test("minimum budget action creates a fresh unapproved revision", async ({ page }) => {
+  await page.goto("/missions");
+  await page.getByRole("button", { name: /Budget constraint challenge/ }).click();
+  await page.getByRole("button", { name: "Build purchasing plan" }).click();
+  await expect(page.getByText(/over the shared budget/)).toBeVisible();
+  const id = await missionId(page);
+  await page.getByRole("button", { name: /Use \$186.00 budget/ }).click();
+  await expect(page.getByText("Revision 2", { exact: false }).first()).toBeVisible();
+  const detail = await (await page.request.get(`/api/missions/${id}`)).json();
+  expect(detail.mission.budgetCents).toBe(18600);
+  expect(detail.plans).toHaveLength(2);
+  expect(detail.plans[0].status).toBe("proposed");
+  expect(detail.plans[1].status).toBe("superseded");
+  expect(detail.attempts).toHaveLength(0);
+  await expect(page.getByRole("button", { name: /Approve & execute mission/ })).toBeVisible();
 });
 
 test("controlled failure stops automatic execution and revised plan needs fresh approval", async ({ page }) => {
@@ -86,9 +132,16 @@ test("controlled failure stops automatic execution and revised plan needs fresh 
   expect(detail.items.filter((item: { status: string }) => item.status === "confirmed")).toHaveLength(1);
   expect(detail.attempts.filter((attempt: { status: string }) => attempt.status === "failed")).toHaveLength(1);
   await capture(page, "test-results/mission-partial-desktop.png");
-  await page.getByRole("button", { name: "Replan unfinished items" }).click();
+  await page.getByRole("button", { name: "Edit mission" }).first().click();
+  await expect(page.getByLabel("Buyer objective and constraints")).toHaveValue(/budget is \$250/);
+  await page.getByLabel("Buyer objective and constraints").fill("I need a black backpack and comfortable black running shoes in size 9. My budget is $300 and everything must arrive within 4 days.");
+  await page.getByRole("button", { name: "Save and re-optimize" }).click();
   await expect(page.getByText("Revision 2", { exact: false }).first()).toBeVisible();
   await expect(page.getByText(/from earlier confirmed orders remains preserved/)).toBeVisible();
+  detail = await (await page.request.get(`/api/missions/${id}`)).json();
+  expect(detail.confirmedCents).toBe(8000);
+  expect(detail.plans[0].selections).toHaveLength(1);
+  expect(detail.plans[0].selections[0].itemId).not.toBe(detail.items.find((item: { status: string }) => item.status === "confirmed").id);
   await capture(page, "test-results/mission-revised-plan-desktop.png");
   await page.getByRole("button", { name: /Approve & execute mission/ }).click();
   await expect(page.getByText("Mission completed")).toBeVisible({ timeout: 25000 });
