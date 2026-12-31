@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { ArrowRight, Database, GitBranch, LockKeyhole, Network, ShieldCheck } from "lucide-react";
+import benchmark from "@/docs/benchmark-second-pass.json";
+import ArchitectureClient from "./architecture-client";
+
+export const metadata = { title: "Architecture | CommerceMesh AI", description: "Explore the verified CommerceMesh AI system architecture and checkout lifecycle." };
+
+const safeguards = [
+  ["Provider failure", "Cloudflare inference has bounded calls and a Gemini fallback. Configured provider failure returns an error; fixture mode is explicit."],
+  ["Merchant isolation", "Catalog tools and storefront inventory queries filter by merchant ID. Unavailable merchants can leave partial search results."],
+  ["Input and output checks", "Request input and structured model output are validated. Catalog prices and stock remain authoritative."],
+  ["Approval boundary", "Quotes expire after 15 minutes. A scoped token, exact total, fresh price and stock, and budget checks gate payment."],
+  ["Duplicate and uncertain payment", "A row lock, idempotency key and unique order constraint prevent duplicate purchases. Unknown payment outcomes require reconciliation."],
+  ["Public demo controls", "Opaque HttpOnly cookies scope visitor lists; PostgreSQL rate limits cover public routes. Evaluation and HTTP reconciliation require operator credentials."],
+  ["Browser restrictions", "The browser adapter only visits the configured app origin; remote CDP accepts the Cloudflare endpoint. Browser proof is kept private."],
+  ["Credential handling", "Provider keys stay on the server and are omitted from inspector responses. This is a controlled POC, without a production identity system."],
+] as const;
+const stack = [
+  ["Experience", "Next.js · React · TypeScript · Tailwind CSS", "One responsive application and server route surface."],
+  ["Commerce services", "Next.js routes · Mastra · MCP SDK · Zod", "Merchant-scoped tools, external client access and validated inputs."],
+  ["Inference", "Cloudflare Workers AI · Gemini", "Structured intent extraction with a configured fallback."],
+  ["State", "PostgreSQL · Drizzle ORM", "Transactional checkout state, catalog data and traces."],
+  ["Browser route", "Playwright · Cloudflare Browser Run path", "Controlled storefront automation locally; remote checkout awaits deployment."],
+  ["Verification and target", "Vitest · Playwright · Vercel · Neon", "Automated local checks; hosted target has not been verified."],
+] as const;
+const decisions = [
+  ["Separate interpretation from execution", "Flexible language understanding stays outside authoritative pricing, stock, approval and payment rules."],
+  ["Route by merchant capability", "One gateway supports merchants with different surfaces and records why a route was selected."],
+  ["Prefer structured adapters", "UCP, WebMCP HTTP compatibility and direct APIs avoid browser startup when enabled; browser remains a controlled fallback."],
+  ["Require explicit approval", "The buyer sees a final quote before any sandbox payment attempt."],
+  ["Persist transaction state", "PostgreSQL locks, unique constraints and durable records support idempotency and reconciliation across requests."],
+  ["Keep a modular monolith", "The POC shares one deployment and database. Durable identity, live payments, monitoring and migration gates can be added when real traffic requires them."],
+] as const;
+const routeNames: Record<string, string> = { ucp: "UCP subset", webmcp: "WebMCP HTTP", direct: "Direct API", browser: "Local browser" };
+export default function ArchitecturePage() {
+  const routes = Object.entries(benchmark.routes);
+  const successes = routes.reduce((sum, [, result]) => sum + result.successes, 0);
+  return <main className="content arch-page">
+    <section className="arch-hero"><div><span className="eyebrow">CommerceMesh / Architecture</span><h1>From intent to transaction.</h1><p>CommerceMesh AI connects buyer agents with independent merchants, evaluates catalog-backed offers, selects compatible checkout routes, and executes explicitly authorized sandbox purchases.</p><p>Merchants expose different capabilities and checkout interfaces. The gateway gives buyers a consistent path to discover, compare and purchase while keeping commerce rules in deterministic services.</p><div className="arch-actions"><Link className="btn primary" href="/workspace">Open shopping workspace <ArrowRight /></Link><Link className="btn" href="/inspector">Inspect real traces <ArrowRight /></Link></div></div><div className="arch-hero-aside" aria-label="Architecture at a glance"><span>OPERATING PRINCIPLE</span><div><Network /><strong>Interpret</strong><small>Understand buyer requirements</small></div><div><GitBranch /><strong>Orchestrate</strong><small>Search and route by capability</small></div><div><ShieldCheck /><strong>Authorize</strong><small>Verify quote before execution</small></div><div><Database /><strong>Record</strong><small>Persist the outcome and trace</small></div></div></section>
+    <ArchitectureClient />
+    <section className="arch-section" id="responsibilities"><div className="arch-section-head"><div><span className="eyebrow">05 / Responsibility boundary</span><h2>AI interprets. Rules execute.</h2></div><p>The model provides flexibility for language; deterministic code protects transaction integrity.</p></div><div className="arch-two-col"><div className="panel arch-responsibility"><span className="eyebrow">AI layer</span><h3>Understand the request</h3><ul><li>Extract product, size, color and delivery preferences.</li><li>Interpret budget and other shopping constraints.</li><li>Return structured requirements for validation.</li></ul></div><div className="panel arch-responsibility"><span className="eyebrow">Deterministic backend</span><h3>Enforce commerce rules</h3><ul><li>Read authoritative prices and inventory; validate and rank offers.</li><li>Select enabled capabilities and create checkout sessions.</li><li>Require approval, enforce idempotency, simulate payment and reconcile orders.</li></ul></div></div></section>
+    <section className="arch-section" id="safeguards"><div className="arch-section-head"><div><span className="eyebrow">06 / Reliability & security</span><h2>Failure stays visible and bounded.</h2></div><p>Practical safeguards implemented in this controlled POC.</p></div><div className="arch-safeguards">{safeguards.map(([title, detail]) => <div key={title}><LockKeyhole size={16} aria-hidden="true" /><h3>{title}</h3><p>{detail}</p></div>)}</div></section>
+    <section className="arch-section" id="stack"><div className="arch-section-head"><div><span className="eyebrow">07 / Technology & decisions</span><h2>One modular application.</h2></div><p>Technologies and trade-offs represented in the repository.</p></div><div className="arch-two-col"><div className="panel arch-list"><h3>Technology by responsibility</h3>{stack.map(([area, tools, why]) => <div key={area}><b>{area}</b><strong>{tools}</strong><p>{why}</p></div>)}</div><div className="panel arch-list"><h3>Engineering choices</h3>{decisions.map(([title, why]) => <div key={title}><b>{title}</b><p>{why}</p></div>)}</div></div></section>
+    <section className="arch-section" id="verification"><div className="arch-section-head"><div><span className="eyebrow">08 / Recorded verification</span><h2>Measured locally, scoped honestly.</h2></div><Link className="text-link" href="/evaluation">Full evaluation <ArrowRight size={14} /></Link></div><div className="panel arch-measure"><div className="arch-measure-head"><strong>{successes} / {routes.reduce((sum, [, result]) => sum + result.iterations, 0)}</strong><span>successful isolated sandbox purchases · {benchmark.iterationsPerRoute} per route</span></div><div className="arch-benchmark">{routes.map(([key, result]) => <div key={key}><b>{routeNames[key]}</b><span>{result.successes}/{result.iterations}</span><span>p50 {result.total.p50Ms} ms</span><span>p95 {result.total.p95Ms} ms</span></div>)}</div><p>Historical controlled local measurements with deterministic fixture intent and simulated payment. WebMCP HTTP is not native WebMCP; local browser timing is not remote browser timing. These results are not production SLA guarantees.</p><p>Recorded automated coverage: 8 unit tests, 22 PostgreSQL integration tests and 16 Playwright E2E tests passed in the prior full run. Provider inference, independent MCP client access, and authenticated remote CDP connectivity were checked separately.</p></div></section>
+    <section className="arch-section" id="scope"><div className="arch-section-head"><div><span className="eyebrow">09 / Current scope</span><h2>What is verified, and what remains.</h2></div></div><div className="arch-two-col"><div className="panel arch-scope"><span className="tag success">Locally verified</span><ul><li>Three fictional merchants and live catalog-backed search.</li><li>Structured checkout routes, controlled local browser path and explicit sandbox approval.</li><li>Persistent transaction records, ordered traces, reconciliation and local tests.</li></ul></div><div className="panel arch-scope"><span className="tag amber">Outside current verification</span><ul><li>Real merchants, customers, payment provider and production identity.</li><li>Full UCP compliance, multi-item checkout and native WebMCP execution.</li><li>Full remote Browser Run checkout and hosted Vercel/Neon behavior.</li></ul></div></div></section>
+  </main>;
+}
