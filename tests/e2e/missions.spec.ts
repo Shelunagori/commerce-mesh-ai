@@ -1,0 +1,71 @@
+import { test, expect } from "playwright/test";
+test("mission planning, approval, and persisted checkout", async ({ page }) => {
+  await page.goto("/missions");
+  await expect(page.getByRole("heading", { name: "Purchase Missions" })).toBeVisible();
+  await page.getByRole("button", { name: "Build purchasing plan" }).click();
+  await expect(page.getByText("Plan revision 1")).toBeVisible();
+  await expect(page.getByText("Grand total")).toBeVisible();
+  await page.screenshot({ path: "test-results/mission-plan-desktop.png", fullPage: true });
+  await page.getByRole("button", { name: /Approve exact plan/ }).click();
+  await expect(page.getByText("Plan authorized")).toBeVisible();
+  await page.getByRole("button", { name: "Execute next approved item" }).click();
+  await expect(page.getByText("Order confirmed")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /executing · I need comfortable black running shoes/ }).click();
+  await expect(page.getByText(/Confirmed: \$\d+\.00/)).toBeVisible();
+});
+test("mobile mission planning and infeasible budget", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/missions");
+  await page.getByRole("button", { name: "Example 2" }).click();
+  await page.getByRole("button", { name: "Build purchasing plan" }).click();
+  await expect(page.getByText(/exceeds budget/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Approve exact plan/ })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/mission-infeasible-mobile.png", fullPage: true });
+});
+test("controlled partial failure replans unfinished item only", async ({ page }) => {
+  test.skip(!process.env.DEMO_ADMIN_TOKEN, "Requires local operator test token");
+  await page.goto("/missions");
+  await page.getByLabel("Describe products, budget and delivery constraints").fill("I need a black backpack and comfortable black running shoes in size 9. My budget is $250 and everything must arrive within 4 days.");
+  await page.getByRole("button", { name: "Build purchasing plan" }).click();
+  await expect(page.getByText("Plan revision 1")).toBeVisible();
+  const missionId = (await page.request.get("/api/missions")).ok() ? (await (await page.request.get("/api/missions")).json()).missions[0].id as string : "";
+  const get = async () => (await (await page.request.get(`/api/missions/${missionId}`)).json());
+  let detail = await get();
+  const action = (data: object, headers?: Record<string,string>) => page.request.post(`/api/missions/${missionId}/action`, { data, headers });
+  expect((await action({ action: "approve", planId: detail.plans[0].id })).ok()).toBe(true);
+  expect((await (await action({ action: "step" })).json()).status).toBe("confirmed");
+  await page.reload(); await page.getByRole("button", { name: /executing · I need a black backpack/ }).click();
+  await expect(page.getByText("Order confirmed")).toBeVisible();
+  await page.screenshot({ path: "test-results/mission-execution-desktop.png", fullPage: true });
+  const failed = await action({ action: "step", injectFailure: true }, { "x-demo-admin-token": process.env.DEMO_ADMIN_TOKEN! });
+  expect((await failed.json()).status).toBe("failed");
+  detail = await get(); expect(detail.confirmedCents).toBeGreaterThan(0); expect(detail.mission.status).toBe("partially_completed");
+  await page.reload(); await page.getByRole("button", { name: /partially completed · I need a black backpack/ }).click();
+  await expect(page.getByText("Partially Completed")).toBeVisible();
+  await expect(page.getByText(/intentionally injected sandbox failure/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replan unfinished items" })).toBeVisible();
+  await page.screenshot({ path: "test-results/mission-partial-desktop.png", fullPage: true });
+  const revised = await (await action({ action: "replan" })).json();
+  expect(revised.feasible).toBe(true); expect(revised.plan.selections).toHaveLength(1);
+  await page.reload(); await page.getByRole("button", { name: /awaiting approval · I need a black backpack/ }).click();
+  await expect(page.getByText("Plan revision 2")).toBeVisible();
+  await page.screenshot({ path: "test-results/mission-revised-plan-desktop.png", fullPage: true });
+  expect((await action({ action: "approve", planId: revised.plan.id })).ok()).toBe(true);
+  expect((await (await action({ action: "step" })).json()).status).toBe("confirmed");
+  detail = await get(); expect(detail.mission.status).toBe("completed"); expect(detail.items.map((x: {status: string}) => x.status)).toEqual(["confirmed", "confirmed"]);
+  await page.reload();
+  await page.getByRole("button", { name: /completed · I need a black backpack/ }).click();
+  await expect(page.getByText("Replanned")).toBeVisible();
+  await page.screenshot({ path: "test-results/mission-recovery-desktop.png", fullPage: true });
+});
+test("another visitor cannot read a mission", async ({ browser }) => {
+  const owner = await browser.newContext(); const other = await browser.newContext();
+  try {
+    const created = await owner.request.post("/api/missions", { data: { query: "I need black running shoes in size 9 and a black backpack. My budget is $250." } });
+    expect(created.ok()).toBe(true);
+    const id = (await created.json()).missionId;
+    const denied = await other.request.get(`/api/missions/${id}`);
+    expect(denied.status()).toBe(404);
+  } finally { await owner.close(); await other.close(); }
+});

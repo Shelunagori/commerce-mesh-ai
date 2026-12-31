@@ -68,6 +68,7 @@ const merchantTool = createTool({
               returnDays: merchant.returnDays,
               protocol,
               image: product.image,
+              available: stock.quantity,
             },
             req,
           ),

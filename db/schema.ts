@@ -191,3 +191,36 @@ export const requestRateLimits = pgTable("request_rate_limits", {
   count: integer("count").notNull(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
 });
+export const purchaseMissions = pgTable("purchase_missions", {
+  id: uuid("id").defaultRandom().primaryKey(), viewerId: text("viewer_id").notNull(),
+  query: text("query").notNull(), status: text("status").notNull().default("planning"),
+  budgetCents: integer("budget_cents"), currency: text("currency").notNull().default("USD"),
+  requirements: jsonb("requirements").notNull(), createdAt: created(),
+});
+export const missionItems = pgTable("mission_items", {
+  id: uuid("id").defaultRandom().primaryKey(), missionId: uuid("mission_id").references(() => purchaseMissions.id).notNull(),
+  position: integer("position").notNull(), requirements: jsonb("requirements").notNull(),
+  status: text("status").notNull().default("planned"), sessionId: uuid("session_id").references(() => checkoutSessions.id),
+}, t => [uniqueIndex("mission_item_position").on(t.missionId, t.position)]);
+export const missionPlans = pgTable("mission_plans", {
+  id: uuid("id").defaultRandom().primaryKey(), missionId: uuid("mission_id").references(() => purchaseMissions.id).notNull(),
+  revision: integer("revision").notNull(), selections: jsonb("selections").notNull(),
+  totalCents: integer("total_cents").notNull(), status: text("status").notNull().default("proposed"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(), createdAt: created(),
+}, t => [uniqueIndex("mission_plan_revision").on(t.missionId, t.revision)]);
+export const missionAuthorizations = pgTable("mission_authorizations", {
+  id: uuid("id").defaultRandom().primaryKey(), planId: uuid("plan_id").references(() => missionPlans.id).notNull(),
+  approvedTotalCents: integer("approved_total_cents").notNull(), approvedBudgetCents: integer("approved_budget_cents"),
+  currency: text("currency").notNull(), expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(), createdAt: created(),
+}, t => [uniqueIndex("mission_authorization_plan").on(t.planId)]);
+export const missionAttempts = pgTable("mission_attempts", {
+  id: uuid("id").defaultRandom().primaryKey(), missionId: uuid("mission_id").references(() => purchaseMissions.id).notNull(),
+  itemId: uuid("item_id").references(() => missionItems.id).notNull(), planId: uuid("plan_id").references(() => missionPlans.id).notNull(),
+  sessionId: uuid("session_id").references(() => checkoutSessions.id), status: text("status").notNull(),
+  detail: text("detail"), durationMs: integer("duration_ms"), createdAt: created(),
+}, t => [uniqueIndex("mission_attempt_plan_item").on(t.planId, t.itemId)]);
+export const missionEvents = pgTable("mission_events", {
+  id: uuid("id").defaultRandom().primaryKey(), missionId: uuid("mission_id").references(() => purchaseMissions.id).notNull(),
+  itemId: uuid("item_id").references(() => missionItems.id), stage: text("stage").notNull(),
+  details: jsonb("details"), durationMs: integer("duration_ms"), createdAt: created(),
+}, t => [index("mission_events_mission").on(t.missionId)]);

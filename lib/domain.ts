@@ -53,6 +53,7 @@ export type Offer = {
   score: number;
   reasons: string[];
   image: string;
+  available?: number;
 };
 export const merchants: Merchant[] = [
   {

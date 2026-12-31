@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ShoppingBag, Network, ReceiptText, Activity, FlaskConical, Settings2, Workflow } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, ListChecks, Network, ReceiptText, Activity, FlaskConical, Settings2, Workflow } from "lucide-react";
 const links = [
   ["/", "Overview", LayoutDashboard],
   ["/architecture", "Architecture", Workflow],
   ["/workspace", "Shopping workspace", ShoppingBag],
+  ["/missions", "Purchase Missions", ListChecks],
   ["/marketplace", "Merchant network", Network],
   ["/transactions", "Transactions", ReceiptText],
   ["/inspector", "Execution inspector", Activity],
