@@ -1,0 +1,195 @@
+{
+  "recordedAt": "2026-12-31T02:28:31.478Z",
+  "environment": "isolated local PostgreSQL; production Next.js; local Chromium; deterministic fixture mode; sandbox payment",
+  "iterationsPerRoute": 30,
+  "routes": {
+    "ucp": {
+      "iterations": 30,
+      "successes": 30,
+      "failures": 0,
+      "successRate": 1,
+      "failureCounts": {},
+      "total": {
+        "count": 30,
+        "averageMs": 7.8,
+        "p50Ms": 7,
+        "p95Ms": 12
+      },
+      "checkoutInitialization": {
+        "count": 30,
+        "averageMs": 2.567,
+        "p50Ms": 2,
+        "p95Ms": 4
+      },
+      "checkoutExecution": {
+        "count": 30,
+        "averageMs": 4.9,
+        "p50Ms": 4,
+        "p95Ms": 7
+      },
+      "paymentSimulation": {
+        "count": 30,
+        "averageMs": 0.306,
+        "p50Ms": 0.275,
+        "p95Ms": 0.65
+      },
+      "browserInitializationPhases": {},
+      "browserCheckoutPhases": {}
+    },
+    "webmcp": {
+      "iterations": 30,
+      "successes": 30,
+      "failures": 0,
+      "successRate": 1,
+      "failureCounts": {},
+      "total": {
+        "count": 30,
+        "averageMs": 6.033,
+        "p50Ms": 6,
+        "p95Ms": 7
+      },
+      "checkoutInitialization": {
+        "count": 30,
+        "averageMs": 2.067,
+        "p50Ms": 2,
+        "p95Ms": 3
+      },
+      "checkoutExecution": {
+        "count": 30,
+        "averageMs": 3.967,
+        "p50Ms": 4,
+        "p95Ms": 5
+      },
+      "paymentSimulation": {
+        "count": 30,
+        "averageMs": 0.235,
+        "p50Ms": 0.228,
+        "p95Ms": 0.272
+      },
+      "browserInitializationPhases": {},
+      "browserCheckoutPhases": {}
+    },
+    "browser": {
+      "iterations": 30,
+      "successes": 30,
+      "failures": 0,
+      "successRate": 1,
+      "failureCounts": {},
+      "total": {
+        "count": 30,
+        "averageMs": 927.067,
+        "p50Ms": 915,
+        "p95Ms": 983
+      },
+      "checkoutInitialization": {
+        "count": 30,
+        "averageMs": 409.167,
+        "p50Ms": 400,
+        "p95Ms": 430
+      },
+      "checkoutExecution": {
+        "count": 30,
+        "averageMs": 516.867,
+        "p50Ms": 504,
+        "p95Ms": 552
+      },
+      "paymentSimulation": {
+        "count": 30,
+        "averageMs": 0.644,
+        "p50Ms": 0.624,
+        "p95Ms": 0.973
+      },
+      "browserInitializationPhases": {
+        "catalogVerificationMs": {
+          "count": 30,
+          "averageMs": 1.067,
+          "p50Ms": 1,
+          "p95Ms": 2
+        },
+        "browserInitializationMs": {
+          "count": 30,
+          "averageMs": 139.667,
+          "p50Ms": 136,
+          "p95Ms": 163
+        },
+        "productDiscoveryMs": {
+          "count": 30,
+          "averageMs": 194.167,
+          "p50Ms": 190,
+          "p95Ms": 223
+        },
+        "cartInteractionMs": {
+          "count": 30,
+          "averageMs": 29.633,
+          "p50Ms": 28,
+          "p95Ms": 39
+        }
+      },
+      "browserCheckoutPhases": {
+        "cartInteractionMs": {
+          "count": 30,
+          "averageMs": 31.233,
+          "p50Ms": 29,
+          "p95Ms": 42
+        },
+        "checkoutAndQuoteMs": {
+          "count": 30,
+          "averageMs": 63.1,
+          "p50Ms": 57,
+          "p95Ms": 64
+        },
+        "productDiscoveryMs": {
+          "count": 30,
+          "averageMs": 193.1,
+          "p50Ms": 193,
+          "p95Ms": 205
+        },
+        "browserInitializationMs": {
+          "count": 30,
+          "averageMs": 135.167,
+          "p50Ms": 132,
+          "p95Ms": 157
+        },
+        "paymentAndConfirmationMs": {
+          "count": 30,
+          "averageMs": 51.267,
+          "p50Ms": 46,
+          "p95Ms": 98
+        }
+      }
+    },
+    "direct": {
+      "iterations": 30,
+      "successes": 30,
+      "failures": 0,
+      "successRate": 1,
+      "failureCounts": {},
+      "total": {
+        "count": 30,
+        "averageMs": 6.7,
+        "p50Ms": 6,
+        "p95Ms": 10
+      },
+      "checkoutInitialization": {
+        "count": 30,
+        "averageMs": 2.2,
+        "p50Ms": 2,
+        "p95Ms": 4
+      },
+      "checkoutExecution": {
+        "count": 30,
+        "averageMs": 4.333,
+        "p50Ms": 4,
+        "p95Ms": 8
+      },
+      "paymentSimulation": {
+        "count": 30,
+        "averageMs": 0.306,
+        "p50Ms": 0.229,
+        "p95Ms": 0.59
+      },
+      "browserInitializationPhases": {},
+      "browserCheckoutPhases": {}
+    }
+  }
+}
