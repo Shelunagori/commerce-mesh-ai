@@ -1,0 +1,20 @@
+# Local evaluation record
+
+Recorded 2026-12-31 with `pnpm benchmark`: a fresh `commerce_benchmark` PostgreSQL database, seeded fictional catalogs, the Next.js production server, local Playwright Chromium, explicit deterministic intent fixture mode, and sandbox payments. Each of four routes completed 30 separate checkout initializations, approvals, payment simulations, and persistent order confirmations. The browser route repeated the visible storefront product, cart, quote, approval, and confirmation flow. No remote browser or live payment was included.
+
+| Route                     | Passed | Failed | Average total | p50 total | p95 total | Average initialization | Average checkout execution | Average sandbox payment stage |
+| ------------------------- | -----: | -----: | ------------: | --------: | --------: | ---------------------: | -------------------------: | ----------------------------: |
+| UCP local subset          |  30/30 |      0 |      7.800 ms |      7 ms |     12 ms |               2.567 ms |                   4.900 ms |                      0.306 ms |
+| WebMCP HTTP compatibility |  30/30 |      0 |      6.033 ms |      6 ms |      7 ms |               2.067 ms |                   3.967 ms |                      0.235 ms |
+| Local browser             |  30/30 |      0 |    927.067 ms |    915 ms |    983 ms |             409.167 ms |                 516.867 ms |                      0.644 ms |
+| Direct merchant API       |  30/30 |      0 |      6.700 ms |      6 ms |     10 ms |               2.200 ms |                   4.333 ms |                      0.306 ms |
+
+For browser initialization, mean browser startup was 139.667 ms, product discovery and variant selection 194.167 ms, and cart interaction 29.633 ms. For the browser purchase pass, mean browser startup was 135.167 ms, discovery and variant selection 193.100 ms, cart interaction 31.233 ms, checkout navigation and final quote verification 63.100 ms, and payment submission through visible order confirmation 51.267 ms. Those phases exclude some database and page teardown time, so their sum is not the full request time.
+
+The payment stage is the measured database insertion in the sandbox engine, not a financial network transaction. UCP and WebMCP timings are local adapter executions; no third-party UCP merchant or native WebMCP browser execution was measured. The UI's “Run three spot checks” button measures initialization only and is distinct from this full-checkout benchmark. Raw samples and summary statistics are in [benchmark-samples-second-pass.json](benchmark-samples-second-pass.json) and [benchmark-second-pass.json](benchmark-second-pass.json).
+
+Live inference was separately verified with fictional shopping input: Cloudflare Workers AI 858 ms and 179 total tokens; Gemini 4052 ms and 165 tokens; forced Cloudflare failure to Gemini fallback 1366 ms and 165 tokens. Parsed requirements and provider modes are in [provider-verification.json](provider-verification.json). These are three verification calls, not a provider latency benchmark. Remote Cloudflare Browser Run accepted an authenticated CDP connection and opened a blank page in 5128 ms; it did not navigate to localhost. See [remote-browser-verification.json](remote-browser-verification.json). Local Chromium lacked `document.modelContext`, so native WebMCP execution was unavailable; the controlled registration shim is a compatibility test, not native execution. See [webmcp-verification.json](webmcp-verification.json).
+
+The live shopping API was also checked end to end with the configured Cloudflare credentials: HTTP 200, five offers, `fixtureMode: false`, and a 754 ms request duration. Its sanitized record is [live-search-verification.json](live-search-verification.json).
+
+The independent MCP SDK client check is recorded separately in [mcp-client-verification.json](mcp-client-verification.json): seven tools discovered, three merchants returned, five search and comparison offers, and a checkout left in `pending_approval`. It executed no payment and used deterministic fixture intent mode. This record is not part of the 120-run checkout latency comparison.

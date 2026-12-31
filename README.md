@@ -1,0 +1,58 @@
+# CommerceMesh AI
+
+CommerceMesh AI is a proof of concept for one commerce gateway between buyer agents and independent merchants. It explores catalog-backed discovery, explainable offer ranking, capability-aware checkout, and explicitly approved sandbox orders across three fictional merchants.
+
+## Capabilities
+
+- Natural-language shopping requests through Cloudflare Workers AI, Gemini fallback, or a labeled deterministic fixture.
+- Live PostgreSQL price and stock checks, Mastra catalog tools, three storefronts, and persistent checkout and execution traces.
+- Scoped UCP quote endpoints, feature-detected WebMCP tools, a browser-driven sandbox checkout, and HTTP MCP tools.
+- A measured evaluation workspace and local benchmark runner.
+
+## Architecture
+
+```text
+Next.js workspace → buyer intent → merchant catalog tools → ranked offers
+                                              ↓
+PostgreSQL ← orders and traces ← checkout router → protocol adapters
+```
+
+The modular monolith uses Next.js, React, TypeScript, Tailwind CSS, Mastra, Drizzle, PostgreSQL, Zod, Playwright, MCP, Vitest, and pnpm. Cloudflare Workers AI is the primary inference provider; Gemini is the fallback.
+
+## Screenshots
+
+[Architecture, desktop](screenshots/architecture-light-1440.png) · [Architecture, mobile](screenshots/architecture-light-390.png) · [Shopping offers](screenshots/desktop-offers.png) · [Mobile checkout](screenshots/mobile-checkout-sheet.png) · [Order confirmation](screenshots/audit-order-confirmation.png)
+
+## Local setup
+
+Requires Node 22, pnpm 12, Docker, and Playwright Chromium.
+
+```sh
+cp .env.example .env.local
+docker compose up -d
+pnpm install
+pnpm db:push
+pnpm db:seed
+pnpm exec playwright install chromium
+pnpm dev
+```
+
+Open `http://localhost:3000/workspace` for shopping or `/architecture` for the interactive system deep dive. The sample shopping requests work without AI credentials in clearly labeled fixture mode. To run the full test suite:
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm test:integration
+pnpm build
+pnpm test:e2e
+pnpm mcp:verify
+```
+
+## Configuration and deployment
+
+`DATABASE_URL` and `NEXT_PUBLIC_APP_URL` are required. Optional AI, browser, and operator variables are documented in [.env.example](.env.example). Set `AI_MODE=fixture` only when intentionally testing deterministic extraction. For Vercel, use a Neon pooled PostgreSQL URL, set the public origin at build time, apply the schema and seed data before opening the site, and configure remote Browser Run for browser checkout. See the [deployment checklist](docs/deployment.md). No live payments are supported.
+
+Confirmed sandbox orders replenish the fictional demo variant in the same database transaction, so public demo shopping does not drain shared catalog stock. Set `DEMO_RESTOCK_ON_CONFIRM=false` only when testing consumable inventory behavior. Benchmarks use a separate local database.
+
+The UCP surface is a checkout subset, and native WebMCP execution depends on browser support. See [architecture notes](docs/architecture.md), [protocol details](docs/protocols.md), [security review](docs/security.md), [measured evaluation](docs/evaluation.md), and [project status](PROGRESS.md) for scope and verification results.

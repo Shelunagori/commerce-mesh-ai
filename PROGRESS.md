@@ -1,0 +1,17 @@
+# Project status
+
+CommerceMesh AI is a proof of concept with three fictional storefronts, catalog-backed shopping, ranked offers, transaction and trace views, and explicitly approved sandbox checkout. It includes UCP quote endpoints, WebMCP feature detection and HTTP compatibility tools, Streamable HTTP MCP tools, and browser-driven checkout.
+
+## Verified locally
+
+- The final recorded suite passed TypeScript, ESLint, a production build, 8 unit tests, 22 PostgreSQL integration tests, and 21 Playwright end-to-end tests.
+- Four checkout routes completed 30 isolated sandbox iterations each. Results and raw samples are in [evaluation](docs/evaluation.md).
+- Cloudflare and Gemini inference, provider fallback, a remote Browser Run CDP connection, WebMCP registration through a controlled shim, and an independent MCP SDK client were checked. Sanitized records are linked from [evaluation](docs/evaluation.md).
+
+## Scope and limits
+
+- Catalogs and payments are fictional; no live payment provider is connected.
+- The UCP implementation covers a documented checkout subset. HTTP WebMCP compatibility is separate from native browser execution.
+- Benchmark timings use local infrastructure and fixture intent mode. Hosted deployment, native WebMCP execution in a supporting browser, and remote browser checkout against a public origin remain unverified.
+
+See the [architecture](docs/architecture.md), [security review](docs/security.md), and [deployment checklist](docs/deployment.md) for details.
