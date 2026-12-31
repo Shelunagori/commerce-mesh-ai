@@ -14,3 +14,19 @@ The run used the seeded fictional catalog, deterministic fixture intent, sandbox
 For the final recovery E2E run, persisted event durations recorded 6 ms for concurrent merchant discovery, 38 ms for the first confirmed checkout step, 9 ms for the injected failure step, and 39 ms for the second confirmed checkout step. The time from first intent event to final order event was 865 ms, including test navigation and screenshot time. Event durations are per operation and must not be summed as mission wall time. Fixture intent and optimizer timings rounded to 0 ms in this run. The run recorded two confirmed orders and one deliberately failed attempt. These are single local observations, not throughput claims.
 
 Screenshots in [`missions-screenshots`](./missions-screenshots) show the desktop plan, execution, partial failure, revised plan, final outcome, and mobile infeasible-budget state.
+
+## Hosted deployment verification
+
+The direct Neon `neondb` target was checked without exposing credentials. Migration `0005` contained only six new mission tables, their foreign keys, and indexes. Before applying it, a private PostgreSQL 18 archive was created and successfully restored into a separate local database; restored counts matched the hosted baseline: 3 merchants, 6 products, 12 inventory rows, 12 checkout sessions and 6 orders. The migration ran as one transaction. Existing commerce counts and monetary totals matched immediately before and after it, and the six mission tables, constraints, and indexes were verified. Subsequent hosted sandbox tests intentionally added new checkout and order records.
+
+The Vercel deployment for main commit `c9510ef` reported success; a fresh `/missions` request returned HTTP 200. Hosted mission API results:
+
+| Scenario | Actual hosted outcome |
+| --- | --- |
+| Real multi-product inference | Cloudflare Workers AI returned validated inference for all three items, with 194, 183, and 202 tokens reported. A catalog-backed three-item plan totaled $266 against $300; planning response wall time was 779 ms. |
+| Successful multi-merchant execution | Size-10 shoes from Northline and a backpack from Fieldwork; two explicitly approved sandbox checkouts confirmed, total $186 against $250, leaving $64. |
+| Infeasible budget | With a $100 cap, the lowest complete plan was $186, exceeding budget by $86. No purchase was attempted. |
+| Actual partial failure | In a separate three-item mission, two Fieldwork orders confirmed for $175. The Stillform remote browser returned a capacity error. The mission recorded `reconciliation_required` for the lamp and retained the two orders. A read-only order check found no confirmed third order; no retry or substitute purchase was attempted. |
+| Hosted recovery | A completed revised-plan recovery was **not** verified. The only observed hosted failure had an uncertain browser outcome and no alternative lamp offer. The sandbox operator token needed for a controlled, recoverable failure was unavailable. |
+
+For the completed two-merchant hosted mission, persisted durations were 395 ms for intent extraction, 203 ms for concurrent merchant discovery, 660 ms and 635 ms for the two checkout steps; optimizer duration rounded to 0 ms. The span between first intent event and final order event was 20,712 ms, including time between approval requests. In the partial mission, the browser step took 3,807 ms before the capacity error. These are individual observations, not production throughput or cost claims.

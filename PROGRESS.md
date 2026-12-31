@@ -4,7 +4,7 @@ CommerceMesh AI is a proof of concept with three fictional storefronts, catalog-
 
 ## Verification
 
-- The current local suite passed TypeScript, ESLint, a production build, 16 unit tests, 22 PostgreSQL integration tests, and 21 Playwright end-to-end tests.
+- The current local suite passed TypeScript, ESLint, a production build, 20 unit tests, 22 PostgreSQL integration tests, and 25 Playwright end-to-end tests.
 - On Vercel, all three guided searches returned live Cloudflare inference and all three explicitly approved sandbox orders were confirmed. The Stillform quote and purchase used remote Cloudflare Browser Run. An MCP SDK client connected and discovered seven tools and three merchants. See [hosted verification](docs/hosted-verification.json).
 - Four checkout routes completed 30 isolated sandbox iterations each. Results and raw samples are in [evaluation](docs/evaluation.md).
 - Cloudflare and Gemini inference, provider fallback, a remote Browser Run CDP connection, WebMCP registration through a controlled shim, and an independent MCP SDK client were checked. Sanitized records are linked from [evaluation](docs/evaluation.md).
@@ -19,6 +19,12 @@ See the [architecture](docs/architecture.md), [security review](docs/security.md
 
 ### Purchase Missions local work
 
-Added mission planning, durable plan and event records, exact revision approval, resumable single-item checkout steps, and an item-only replan path. The additive schema applied to isolated local `commerce_test`; its 22 integration tests passed. A local fixture-mode three-item mission planned in 30 ms, confirmed two sandbox orders ($186.00), then recorded a browser route failure before the third commitment. Hosted mission verification and provider-backed multi-item extraction remain pending.
+Added mission planning, durable plan and event records, exact revision approval, resumable single-item checkout steps, and an item-only replan path. The additive schema applied to isolated local `commerce_test`; its 22 integration tests passed. A local fixture-mode three-item mission planned in 30 ms, confirmed two sandbox orders ($186.00), then recorded a browser route failure before the third commitment. Hosted mission verification is recorded below.
 
 A separate isolated local Playwright run with an operator-only sandbox failure token confirmed a backpack order, intentionally failed the selected shoe offer, discovered a different merchant's shoe, required approval of revision 2, and completed with two confirmed orders totaling $186.00 against a $250.00 budget. The previous order was preserved and no duplicate was created. This was fixture-mode intent and a deliberately injected failure; it does not measure real provider availability. The full Playwright suite passed 25/25, including visitor isolation.
+
+### Purchase Missions hosted deployment
+
+The direct Neon `neondb` connection was verified, then an additive-only migration was applied after a private PostgreSQL archive was restored successfully to an isolated local database. Existing commerce row counts and totals matched immediately before and after migration. Main was fast-forwarded and pushed; Vercel reported deployment success and `/missions` returned HTTP 200.
+
+Hosted Cloudflare Workers AI extracted a three-item request and a separate two-item request. A two-merchant Northline/Fieldwork mission completed with two confirmed sandbox orders totaling $186 against a $250 budget. A $100 budget mission reported the lowest complete plan at $186 and did not permit approval. A three-item mission preserved two confirmed orders totaling $175 when the Stillform remote browser returned a capacity error; the remaining item is honestly marked `reconciliation_required`. The existing-order check found no confirmed third order. Hosted controlled failure injection and successful post-failure replanning were not verified because no hosted operator token was available. See [mission evaluation](docs/purchase-missions-evaluation.md).
