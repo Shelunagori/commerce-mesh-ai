@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-12-31T02:28:20.419Z",
+  "httpStatus": 200,
+  "provider": "Cloudflare Workers AI",
+  "fixtureMode": false,
+  "durationMs": 754,
+  "requirements": {
+    "category": "running shoes",
+    "query": "Find comfortable black running shoes in size 9, under $120, within three days",
+    "color": "black",
+    "size": "9",
+    "maxBudgetCents": 12000,
+    "maxDeliveryDays": 3,
+    "quantity": 1,
+    "preferences": []
+  },
+  "offerCount": 5,
+  "error": null
+}

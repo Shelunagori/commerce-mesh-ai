@@ -1,0 +1,26 @@
+{
+  "recordedAt": "2026-12-31T07:23:44.968Z",
+  "transport": "Streamable HTTP",
+  "client": "official TypeScript MCP SDK",
+  "initializedMs": 217,
+  "toolNames": [
+    "discover_merchants",
+    "search_products",
+    "get_product_details",
+    "compare_offers",
+    "create_checkout",
+    "get_checkout_status",
+    "get_order_details"
+  ],
+  "merchantCount": 3,
+  "searchMode": "deterministic_fixture",
+  "searchOfferCount": 5,
+  "comparisonOfferCount": 5,
+  "checkout": {
+    "created": true,
+    "status": "pending_approval",
+    "authorizationRequired": true,
+    "paymentToolExposed": false
+  },
+  "invalidInputRejected": true
+}

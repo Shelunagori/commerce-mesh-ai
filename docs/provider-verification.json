@@ -1,0 +1,74 @@
+{
+  "recordedAt": "2026-12-31T02:04:43.355Z",
+  "query": "Find comfortable black running shoes in size 9, under $120, within three days",
+  "results": [
+    {
+      "name": "Cloudflare only",
+      "success": true,
+      "provider": "Cloudflare Workers AI",
+      "mode": "inference",
+      "tokens": 179,
+      "durationMs": 858,
+      "requirements": {
+        "category": "running shoes",
+        "query": "Find comfortable black running shoes in size 9, under $120, within three days",
+        "color": "black",
+        "size": "9",
+        "maxBudgetCents": 12000,
+        "maxDeliveryDays": 3,
+        "quantity": 1,
+        "preferences": []
+      },
+      "attemptedProviders": [
+        "Cloudflare Workers AI"
+      ]
+    },
+    {
+      "name": "Gemini only",
+      "success": true,
+      "provider": "Gemini",
+      "mode": "inference",
+      "tokens": 165,
+      "durationMs": 4052,
+      "requirements": {
+        "category": "running shoes",
+        "query": "Find comfortable black running shoes in size 9, under $120, within three days",
+        "color": "black",
+        "size": "9",
+        "maxBudgetCents": 12000,
+        "maxDeliveryDays": 3,
+        "quantity": 1,
+        "preferences": [
+          "comfortable"
+        ]
+      },
+      "attemptedProviders": [
+        "Gemini"
+      ]
+    },
+    {
+      "name": "Cloudflare failure to Gemini fallback",
+      "success": true,
+      "provider": "Gemini",
+      "mode": "inference",
+      "tokens": 165,
+      "durationMs": 1366,
+      "requirements": {
+        "category": "running shoes",
+        "query": "Find comfortable black running shoes in size 9, under $120, within three days",
+        "color": "black",
+        "size": "9",
+        "maxBudgetCents": 12000,
+        "maxDeliveryDays": 3,
+        "quantity": 1,
+        "preferences": [
+          "comfortable"
+        ]
+      },
+      "attemptedProviders": [
+        "Cloudflare Workers AI",
+        "Gemini"
+      ]
+    }
+  ]
+}

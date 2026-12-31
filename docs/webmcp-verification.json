@@ -1,0 +1,6 @@
+{
+  "recordedAt": "2026-12-31T07:46:18.810Z",
+  "localChromiumNativeSupported": false,
+  "nativeToolExecutionVerified": false,
+  "reason": "Local Chromium does not expose document.modelContext"
+}

@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-12-31T02:05:22.743Z",
+  "result": {
+    "success": true,
+    "authenticated": true,
+    "connected": true,
+    "blankPageOpened": true,
+    "durationMs": 5128
+  }
+}
