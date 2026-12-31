@@ -13,6 +13,6 @@ CommerceMesh AI is a proof of concept with three fictional storefronts, catalog-
 
 - Catalogs and payments are fictional; no live payment provider is connected.
 - The UCP implementation covers a documented checkout subset. HTTP WebMCP compatibility is separate from native browser execution.
-- Benchmark timings use local infrastructure and fixture intent mode. The public Vercel deployment is at https://commerce-mesh-ai.vercel.app/; hosted integration timings are recorded separately in [hosted verification](docs/hosted-verification.json). Native WebMCP execution in a supporting browser and forced provider fallback on the hosted configuration remain unverified.
+- Benchmark timings use local infrastructure and fixture intent mode. The public Vercel deployment is at https://commerce-mesh-ai.vercel.app/; hosted integration timings are recorded separately in [hosted verification](docs/hosted-verification.json). All four native WebMCP tools were invoked in Chrome 159 on the hosted storefront; see [native evidence](docs/native-webmcp-verification.json). A hosted remote browser cooldown rejected immediate approval before purchase; see [reliability evidence](docs/hosted-reliability-verification.json). Forced provider fallback on the hosted configuration remains unverified.
 
 See the [architecture](docs/architecture.md), [security review](docs/security.md), and [deployment checklist](docs/deployment.md) for details.

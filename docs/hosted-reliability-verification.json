@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-12-31T13:15:33Z",
+  "origin": "https://commerce-mesh-ai.vercel.app",
+  "remoteBrowserCooldown": {
+    "quoteHttpStatus": 200,
+    "quoteId": "6e0535d7-5239-4b39-bee2-0340a1ea5bd7",
+    "quoteStatus": "pending_approval",
+    "executionMode": "remote_browser_verified",
+    "immediateApprovalHttpStatus": 429,
+    "retryAfterSeconds": 20,
+    "purchaseAttempted": false,
+    "laterApprovalTested": false
+  },
+  "geminiHostedFallback": {
+    "verified": false,
+    "reason": "No isolated hosted deployment with provider override was available. Live public Cloudflare configuration was not changed, and no public failure injection was added. Earlier local provider fallback verification remains separate."
+  }
+}

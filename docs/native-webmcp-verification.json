@@ -1,0 +1,40 @@
+{
+  "recordedAt": "2026-12-31T13:15:33Z",
+  "origin": "https://commerce-mesh-ai.vercel.app/store/fieldwork",
+  "browser": "Google Chrome 159.0.8154.113",
+  "api": "document.modelContext.getTools and executeTool, with --enable-features=WebMCP",
+  "beforeFix": {
+    "afterClientNavigationAway": "four tools remained registered",
+    "afterClientNavigationBackException": "InvalidStateError: Duplicate tool name",
+    "displayedStatus": "Native registration failed · HTTP compatibility",
+    "registryStillContainedFourTools": true
+  },
+  "afterFix": {
+    "names": [
+      "fieldwork_add_to_cart",
+      "fieldwork_check_inventory",
+      "fieldwork_create_checkout",
+      "fieldwork_search_products"
+    ],
+    "search": { "query": "backpack", "productId": "pack-01", "productName": "Waymark Daypack" },
+    "inventory": { "variantId": "p1-b-os", "quantity": 13 },
+    "cart": { "added": "Waymark Daypack" },
+    "checkout": {
+      "id": "09d20a56-c715-439c-8eb1-d5f69b3828ba",
+      "status": "pending_approval",
+      "protocol": "webmcp",
+      "executionMode": "http_compatibility",
+      "totalCents": 8000,
+      "paymentStatus": "not started",
+      "orderId": null,
+      "persistedTraceStage": "checkout_initialized"
+    },
+    "afterClientNavigationAwayToolCount": 0,
+    "afterClientNavigationBackToolCount": 4,
+    "afterReloadToolCount": 4,
+    "registrationErrors": [],
+    "unsupportedBrowserStatus": "Native WebMCP unavailable · HTTP compatibility",
+    "purchaseApprovalInvoked": false
+  },
+  "evidenceLimit": "Direct executeTool calls prove native storefront invocation. The persisted quote and trace prove server-side quote creation but their http_compatibility execution mode does not independently attest browser invocation. No purchase was approved."
+}
